@@ -21,6 +21,6 @@ Bot experimental em Lua para International Superstar Soccer Deluxe (USA), SNES, 
 
 A referência é o [mapa de WRAM](https://github.com/marcosvilhena87/ISSD.mapping/blob/HEAD/docs/RAM_MAP.md) e a [ROM USA](https://github.com/marcosvilhena87/ISSD.mapping/blob/HEAD/TARGET_ROM.md). A ROM não está incluída. As dimensões do campo, o sentido de Y e os parâmetros de movimento precisam de conferência em partida. O bot estima o gol pelo centro e comprimento do campo.
 
-Menus, faltas, impedimentos e pós-gol ficam a cargo do usuário. Em laterais e saídas pela linha de fundo, só tenta A se P1 for o possuidor físico. A posse lógica pode ser imprecisa em bola neutra. O goleiro sem posse fica no controle do jogo ou do usuário. Não há garantia de partida completa sem intervenção.
+Menus, faltas, impedimentos e pós-gol ficam a cargo do usuário. Na lateral, tenta B em direção ao receptor controlado quando outro jogador do time tem a bola. Se P1 for o cobrador, tenta A para dentro do campo. Na saída pela linha de fundo, só tenta A com P1 em posse física. A posse lógica pode ser imprecisa em bola neutra. O goleiro sem posse fica no controle do jogo ou do usuário. Não há garantia de partida completa sem intervenção.
 
 Execute `lua tests/run.lua` na raiz com Lua 5.4. O teste simula as APIs do BizHawk e os dados de WRAM. Para validar no emulador, confira se o painel acompanha P1, se a direção inverte após o intervalo, se o jogador se aproxima da bola nos dois eixos e se U libera o controle imediatamente.

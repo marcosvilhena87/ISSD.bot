@@ -21,7 +21,7 @@ local function frame(button,keys)
   local ok,err=coroutine.resume(bot)
   assert(ok,err)
   n=n+1
-  if button then
+  if button=="neutral" then assert(out) elseif button then
     assert(out and out["P1 "..button],"frame "..n.." esperado "..button)
     assert(not (out["P1 Right"] and out["P1 Left"]))
   else assert(not out,"entrada inesperada "..n) end
@@ -90,4 +90,25 @@ frame("B")
 assert(out["P1 Down"])
 ram[0x12A2]=0
 frame()
+-- Lateral observado em partida: P1 e possuidor distintos.
+ram[0x12A2],ram[0xBA]=800,2
+ram[0x1ACC],ram[0xA6]=0xC00,0x900
+ram[0xC2A],ram[0xC2C]=810,458
+ram[0x42A],ram[0x42C]=843,644
+for i=1,3 do
+  frame("B")
+  assert(out["P1 Up"] and not out["P1 A"])
+end
+for i=4,85 do
+  frame("neutral")
+  assert(not out["P1 B"] and not out["P1 A"])
+end
+frame("B")
+ram[0xA6]=0x1000
+frame()
+ram[0xA6]=0
+frame()
+ram[0xBA]=0
+frame("Down")
+assert(not out["P1 B"])
 print(n.." quadros OK")

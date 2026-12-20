@@ -18,14 +18,24 @@ local function plan(s)
   if not prev or prev.state~=s.state or prev.dir~=s.dir then reset() end
   if prev and (prev.controlled~=s.controlled or prev.mode~=s.mode) then
     left=0
-    if prev.mode~="atacar" and s.mode=="atacar" then cool=0 end
+    if s.state==0 and prev.mode~="atacar" and s.mode=="atacar" then cool=0 end
   end
   s.target=project(s,prev,c)
   prev=s
   cool,switch=math.max(0,cool-1),math.max(0,switch-1)
   if left>0 then left=left-1 return pulse end
   local a
-  if s.state~=0 then
+  if s.state==2 then
+    -- No lateral, P1 pode apontar para o receptor e nao para o cobrador.
+    if s.mode=="apoio" or s.mode=="atacar" then
+      if cool>0 then return {label="Lateral | aguardando"} end
+      local dx,dy=s.me.x-s.ball.x,s.me.y-s.ball.y
+      if s.mode=="atacar" or math.abs(dy)<c.margem then
+        dx,dy=0,s.cy-s.ball.y
+      end
+      a={x=dx,y=dy,key=s.mode=="apoio" and "B" or "A",frames=3,label="Lateral P1"}
+    end
+  elseif s.state==1 then
     if s.mode=="atacar" and cool==0 then
       a={x=40*s.dir,y=s.cy-s.me.y,key="A",frames=3,label="Reposicao"}
     end
