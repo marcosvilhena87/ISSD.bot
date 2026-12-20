@@ -27,10 +27,14 @@ return function(s,c,P,pass,shoot,ready)
     local option=not s.waitPass and pass(s,c,P,pressure or release or closed)
     if option then return option end
     if release and s.waitPass then return {label="Aguardar saida"} end
+    if release and s.noReturn then return {x=48*s.dir,run=true,label="Avancar"} end
     if release then return {x=50*s.dir,key="B",frames=3,label="Saida"} end
     if closed then
-      return {x=math.abs(s.goal-s.me.x)>s.length*c.zonaFinal and 40*s.dir or 0,
-        y=s.cy-s.me.y>=0 and 40 or -40,label="Abrir angulo"}
+      local dy=s.cy-s.me.y
+      local offset=dy>=0 and 40 or -40
+      if math.abs(dy)<s.width*0.04 and q.blocks==0 then offset=0 end
+      return {x=math.abs(s.goal-s.me.x)>20 and 40*s.dir or 0,
+        y=offset,run=not pressure,label="Abrir angulo"}
     end
     if pressure then
       local y=s.cy>=s.me.y and 1 or -1

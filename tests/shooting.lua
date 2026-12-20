@@ -40,3 +40,10 @@ for _,dir in ipairs({1,-1}) do
   a=attack(s,c,P,function() return nil end,shoot,true)
   assert(not a.key and a.x*dir>0 and a.y<0)
 end
+-- Janela livre fora da zona final, depois bloqueio.
+for _,dir in ipairs({-1,1}) do
+  local grade,shot=test(dir,140,0,0)
+  assert(grade<48 and shot and shot.key=="X" and shot.x*dir>0)
+  local _,denied=test(dir,140,0,0,true)
+  assert(not denied)
+end

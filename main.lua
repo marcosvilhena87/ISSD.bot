@@ -14,9 +14,11 @@ assert(joypad.get()["P1 Right"]~=nil,"Abra a ROM SNES com controle P1")
 local freeKick=loadModule("freekick")
 local log=loadModule("telemetry")(root,c)
 local on,hud,keys=false,true,{}
+local holder,previousHolder,heldFrames
 local lastShot,passer,waitPass
 local prev,pulse,left,cool,switch,contact
 local function reset()
+  holder,previousHolder,heldFrames=nil,nil,0
   lastShot,passer,waitPass=nil,nil,0
   prev,pulse,left,cool,switch,contact=nil,nil,0,0,0,0
 end
@@ -31,6 +33,16 @@ local function plan(s)
   waitPass=math.max(0,waitPass-1)
   if s.owner~=0 and s.owner~=passer then passer=nil end
   s.waitPass=passer==s.owner and waitPass>0
+  -- Seguir o possuidor real, inclusive quando o cursor muda antes da recepcao.
+  if s.state~=0 or s.owner>=0x1000 then
+    holder,previousHolder,heldFrames=nil,nil,0
+  elseif s.owner~=0 then
+    if s.owner~=holder then
+      previousHolder,holder,heldFrames=holder,s.owner,0
+    end
+    heldFrames=heldFrames+1
+    if heldFrames<=c.bloqueioRetorno then s.noReturn=previousHolder end
+  end
   s.target=project(s,prev,c)
   prev=s
   cool,switch=math.max(0,cool-1),math.max(0,switch-1)

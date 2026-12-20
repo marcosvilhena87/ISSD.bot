@@ -54,6 +54,10 @@ return function(s,c)
   if close then
     threshold=(duel or nearest<c.pressao) and c.notaDuelo or c.notaFinal
   end
+  -- Ampliar a janela apenas com angulo util, sem bloqueio e pouca cobertura.
+  local window=distance<=s.length*c.zonaRemate and opening>=math.rad(13)
+      and blocks==0 and cover<=0.65
+  if window then threshold=math.min(threshold,c.notaRemate) end
   s.chance.close,s.chance.duel=close,duel
   s.chance.threshold=threshold
   local allowed=grade>=threshold

@@ -231,4 +231,24 @@ for i=1,44 do frame(nil,{K=true}) end
 frame("X")
 assert(out["P1 Left"])
 frame(nil,{U=true})
+-- O antigo passador corre para frente durante o voo. Mesmo livre, nao
+-- recebe a devolucao imediata. Um terceiro jogador continua elegivel.
+ram[0xBA],ram[0x106E],ram[0x104C]=0,1,0
+for i=5,15 do ram[i*256+42],ram[i*256+44]=200,300 end
+ram[0xE2A],ram[0xF2A]=530,615
+ram[0x1ACC],ram[0xA6],ram[0x42A],ram[0x42C]=0xE00,0xE00,530,300
+frame("B",{K=true})
+ram[0x1ACC],ram[0xA6],ram[0x42A]=0xF00,0,575
+frame("Left")
+ram[0xE2A],ram[0xA6],ram[0x42A]=700,0xF00,615
+for i=1,90 do frame("Right") assert(not out["P1 B"]) end
+frame("B")
+ram[0xA6],ram[0x1ACC],ram[0x42A]=0xE00,0xE00,700
+ram[0xF2A],ram[0xD2A],ram[0xD2C]=800,755,360
+frame("B")
+assert(out["P1 Down"])
+ram[0xA6],ram[0x1ACC],ram[0x42A],ram[0x42C]=0xD00,0xD00,805,300
+ram[0xD2A],ram[0xD2C]=805,300
+frame("X")
+frame(nil,{U=true})
 print(n.." quadros OK")

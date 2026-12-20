@@ -28,8 +28,12 @@ return function(s,c,P,escape)
     local d=P.distance(a,b)
     local gain=start-P.distance(b,goal)
     local progressive=gain>=c.ganhoPasse and forward>=0
+    local attacking=(a.x-s.cx)*s.dir>0
     local outlet=escape and forward>=-20 and gain>=-30
-    if b.id~=a.id and d>18 and d<=math.min(140,c.alcancePasse) and (progressive or outlet)
+    if attacking and a.id~=0x500 then
+      outlet=outlet and gain>=15 and forward>=0
+    end
+    if b.id~=a.id and b.id~=s.noReturn and d>18 and d<=math.min(140,c.alcancePasse) and (progressive or outlet)
         and b.x*s.dir<=line and math.abs(b.y-s.cy)<=s.width/2
         and math.abs(b.x-s.cx)<=s.length/2 then
       local space=math.min(70,P.nearest(s.cpu,b))

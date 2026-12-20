@@ -104,3 +104,9 @@ Na zona final o bot tenta chutar antes de passar. Se houver bloqueio, procura pa
 Em AUTO, o bot aguarda 45 quadros de bola estável, posse lógica P1 e provável cobrador a até 40 unidades da bola. Perto do gol e em posição central, usa X. Mais longe, busca passe curto com B ou levanta a bola com A. A tecla J antecipa ou confirma a tentativa durante o estado 3, inclusive com posse indefinida. Não atua com orientação desconhecida, posse física da CPU ou bola livre com posse lógica da CPU. U devolve o controle manual.
 
 O estado 3 também pode indicar cartão, preparação ou pênalti. As condições de cobrança são estimativas. O evento comando identifica a jogada no CSV de eventos e o resumo conta cada tentativa como reposição. Essas cobranças ficam fora da calibração dos chutes de jogo corrido.
+
+## Evitar devoluções sucessivas e aproveitar espaço para chutar
+
+O bot memoriza o último companheiro com posse física, inclusive durante o voo da bola. Por 90 quadros de domínio do receptor, exclui esse companheiro da seleção de passes. Ainda permite chutar ou tocar para um terceiro jogador. A posse da CPU e as interrupções reiniciam a sequência. No campo de ataque, um passe de apoio de jogador de linha precisa reduzir a distância ao gol em pelo menos 15 unidades e não pode recuar no eixo do ataque. O jogo determina quem recebe o passe na prática.
+
+Uma exceção aos cortes gerais de nota permite chutar a partir de 29 pontos quando a distância ao gol é de até 18% do comprimento do campo, a abertura é de pelo menos 13 graus, a cobertura estimada do goleiro é de até 65% e não há bloqueio. A decisão por VE, quando ativa e com amostra suficiente, mantém prioridade. Ajustes em src/config.lua nos campos bloqueioRetorno, zonaRemate e notaRemate.
