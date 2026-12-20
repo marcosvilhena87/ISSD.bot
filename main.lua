@@ -1,7 +1,7 @@
 -- Carregue somente este arquivo no Lua Console.
 local source=debug and debug.getinfo and debug.getinfo(1,"S").source or ""
 local root=source:match("^@(.+[/\\])") or ""
-local function loadModule(name) return dofile(root..name..".lua") end
+local function loadModule(name) return dofile(root.."src/"..name..".lua") end
 local c,M,P=loadModule("config"),loadModule("memory"),loadModule("players")
 local project,classify=loadModule("ball"),loadModule("possession")
 local defend,attack=loadModule("defense"),loadModule("attack")

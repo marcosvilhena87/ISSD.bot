@@ -4,7 +4,7 @@ Bot experimental em Lua para International Superstar Soccer Deluxe (USA), SNES, 
 
 ## Como jogar
 
-1. Em Code → Download ZIP, baixe e extraia o projeto. Mantenha os módulos juntos.
+1. Em Code → Download ZIP, baixe e extraia o projeto. Mantenha a pasta `src` ao lado de `main.lua`.
 2. Abra a ROM no BizHawk com controle padrão de SNES. Desative outros scripts de controle.
 3. Inicie uma partida P1 contra CPU. Em Tools → Lua Console, abra apenas main.lua.
 4. Confira as coordenadas no painel. Com a bola em jogo, pressione K. Use U para retomar o controle e H para alternar o painel. Evite atalhos do emulador ou botões do controle mapeados nessas teclas.
@@ -15,7 +15,7 @@ Bot experimental em Lua para International Superstar Soccer Deluxe (USA), SNES, 
 - memory.lua e players.lua leem o campo, a bola e os 22 jogadores. possession.lua prioriza o possuidor físico. ball.lua projeta a trajetória por poucos quadros.
 - defense.lua persegue a bola, tenta fechar a linha para o gol e solicita troca com B quando há um companheiro mais próximo. O jogo escolhe o marcador.
 - attack.lua conduz em direção ao gol. passing.lua avalia avanço, distância, espaço e adversários na linha de passe. A direção sugere o receptor ao jogo. shooting.lua usa distância e ângulo aproximado para acionar X.
-- controller.lua envia os botões. main.lua limita a duração e a frequência das ações. debug.lua exibe o painel. Ajuste config.lua e reinicie o script para aplicar mudanças.
+- controller.lua envia os botões. main.lua limita a duração e a frequência das ações. debug.lua exibe o painel. Ajuste `src/config.lua` e reinicie o script para aplicar mudanças.
 
 ## Limites e validação
 
