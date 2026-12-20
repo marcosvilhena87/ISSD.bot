@@ -4,5 +4,8 @@ return function(grade,c)
   local b=c.modelo and c.modelo[bin]
   if not b or b.n<c.minAmostras then return nil end
   local xg,xc=b.gols/b.n,b.cantos/b.n
-  return {xg=xg,xc=xc,ve=xg+xc*c.valorCanto,n=b.n}
+  local held=b.defesas and b.defesas/b.n
+  local discount=(held or 0)*c.custoDefesa
+  return {xg=xg,xc=xc,held=held,discount=discount,
+    ve=xg+xc*c.valorCanto-discount,n=b.n}
 end

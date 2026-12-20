@@ -33,3 +33,23 @@ assert(shoot(s,c))
 c.modelo[7].n=49
 assert(not c.estimar(70,c) and shoot(s,c))
 print("xG OK")
+-- A mesma chance de gol, com mais defesas seguras, pode perder prioridade.
+c.modelo[7]={n=100,gols=14,cantos=20,defesas=40}
+local m=c.estimar(70,c)
+assert(m.xg==0.14 and m.held==0.4 and math.abs(m.ve-0.14)<1e-9)
+assert(not shoot(s,c))
+c.custoDefesa=0
+assert(shoot(s,c))
+s.state,s.owner=0,0x600
+log(20,s,true)
+s.owner=0x1000
+for i=21,26 do log(i,s,false) end
+assert(rows[5][16]=="possivel_defesa_sem_rebote" and rows[5][17]=="")
+s.owner=0x600
+log(30,s,true)
+s.owner=0x1000
+log(31,s,false)
+s.owner=0
+log(32,s,false)
+assert(rows[6][16]=="posse_gk_inconclusiva")
+print("Defesa sem rebote OK")

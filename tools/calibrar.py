@@ -17,7 +17,7 @@ def calibrar(paths):
                 label = r["confirmado"].strip().lower()
                 if label == "ignorar":
                     continue
-                if label not in ("gol", "escanteio", "outro"):
+                if label not in ("gol", "escanteio", "defesa_sem_rebote", "outro"):
                     raise ValueError(f"Revise a coluna confirmado em {key}")
                 grade = int(r["nota"])
                 if not 0 <= grade <= 100:
@@ -27,8 +27,8 @@ def calibrar(paths):
         raise ValueError("Nenhum chute confirmado")
     lines = ["return {"]
     for i, counts in sorted(bins.items()):
-        lines.append("  [%d]={n=%d,gols=%d,cantos=%d}," %
-                     (i, sum(counts.values()), counts["gol"], counts["escanteio"]))
+        lines.append("  [%d]={n=%d,gols=%d,cantos=%d,defesas=%d}," %
+                     (i, sum(counts.values()), counts["gol"], counts["escanteio"], counts["defesa_sem_rebote"]))
     return "\n".join(lines + ["}", ""])
 
 if __name__ == "__main__":
