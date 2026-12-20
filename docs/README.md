@@ -68,13 +68,14 @@ No CSV de eventos, filtre comando e botão X para tentativas. A coluna nota_chut
 
 Execute `lua tests/shooting.lua` na raiz para comparar situações sintéticas.
 
-## Estimativa de xG por faixa de nota
+## xG por contexto da finalização
 
 O terceiro CSV, com sufixo `_chutes.csv`, registra uma linha por comando X do bot, inclusive quando o jogo não executa a finalização. A linha é concluída após um indício, nova posse, nova tentativa, fim de sessão ou 180 quadros. Os contadores candidatos 0x0DA2 (gols), 0x0DAC (escanteios) e 0x0DAA (chutes no alvo) são comparados antes e depois. Mudanças podem ser tardias ou de outra jogada. O campo indicio nunca vira rótulo automaticamente.
 
 1. Revise as jogadas no replay. Na coluna confirmado, marque cada tentativa como `gol`, `escanteio` se o chute gerou diretamente esse resultado, `defesa_sem_rebote` se o goleiro segurou diretamente, `outro` para todos os demais chutes reais, inclusive bloqueados e para fora, ou `ignorar` para comandos sem chute ou casos incertos. Preserve o separador ponto e vírgula. Evite selecionar apenas lances bem-sucedidos.
-2. Separe partidas inteiras para validação. Na raiz, execute `python tools/calibrar.py relatorios/partida1_chutes.csv relatorios/partida2_chutes.csv` com os nomes reais de treino. Sem argumentos, lê todos os arquivos correspondentes. O programa exige revisão completa e substitui src/modelo.lua com os totais locais. Guarde a tabela ao atualizar o projeto.
-3. Reabra main.lua. Em cada faixa de dez pontos (a última inclui 100), xG é gols / chutes, xC é escanteios / chutes. As estimativas aparecem a partir de 50 chutes confirmados por faixa. Esse mínimo ajustável não assegura precisão. Confira a frequência de gols nas partidas reservadas antes de ativar decisões. As estimativas valem para os tipos de chute observados nesse jogo.
+2. Separe partidas inteiras para validação. Na raiz, execute `python tools/calibrar.py --validar relatorios/partida4_chutes.csv` com os nomes reais de treino. Sem argumentos, lê todos os arquivos correspondentes. O programa exige revisão completa e substitui src/modelo.lua com os coeficientes locais. Guarde a tabela ao atualizar o projeto.
+3. O treino exige 50 chutes reais revisados, pelo menos 5 gols e 5 não gols em pelo menos 3 sessões de treino. Esses mínimos experimentais não garantem precisão. Com --validar, os arquivos reservados ficam fora do treino e o programa compara o erro de Brier do xG com a frequência constante de gols do treino. Menor é melhor. Verifique também a calibração em várias partidas independentes. Reinicie main.lua para carregar os pesos.
+   A regressão logística multinomial regularizada estima gol, escanteio, defesa sem rebote e demais resultados a partir da distância ao gol, abertura, cobertura do goleiro e distância do marcador. A coluna amostras indica o total de treino. Modelos antigos continuam por faixa. O arquivo distribuído não contém pesos treinados.
 4. Em src/config.lua, `usarVE=true` permite usar VE = xG + xC × valorCanto − P(defesa sem rebote) × custoDefesa. O valor do escanteio começa em zero. Só altere com uma estimativa própria de gols por cobrança. O corte inicial minimoVE de 0.15 é experimental. O bot ainda exige trajetória livre e ângulo mínimo. Sem amostra suficiente ou com usarVE desligado, permanece a regra de nota. Os campos xG, xC e VE ficam vazios sem modelo aplicável.
 
 Teste com `lua tests/xg.lua`. Não misture os CSV dos testes com partidas reais.
@@ -83,7 +84,7 @@ Teste com `lua tests/xg.lua`. Não misture os CSV dos testes com partidas reais.
 
 Se o goleiro adversário mantiver a posse por seis quadros consecutivos em jogo corrido após X, o CSV sinaliza `possivel_defesa_sem_rebote`. Isso também pode ocorrer após um rebote seguido de domínio. Confirme pelo replay e use `defesa_sem_rebote` apenas para defesas diretas sem sobra. Revise os antigos registros `outro` antes de recalibrar.
 
-O desconto no VE é uma preferência tática. O peso experimental custoDefesa começa em 0,05 e pode ser zerado. Com 40 defesas seguras em 100 chutes na faixa, o desconto é 0,02. O xG continua igual à frequência de gols. Modelos antigos sem contagem de defesas não recebem desconto. Só há efeito na decisão com usarVE ligado e faixa com amostra suficiente.
+O desconto no VE é uma preferência tática. O peso experimental custoDefesa começa em 0,05 e pode ser zerado. Com 40 defesas seguras em 100 chutes na faixa, o desconto é 0,02. O desconto afeta apenas o VE. Modelos antigos sem contagem de defesas não recebem desconto. Só há efeito na decisão com usarVE ligado e amostra suficiente.
 
 ## Passes em velocidade
 
@@ -110,3 +111,7 @@ O estado 3 também pode indicar cartão, preparação ou pênalti. As condiçõe
 O bot memoriza o último companheiro com posse física, inclusive durante o voo da bola. Por 90 quadros de domínio do receptor, exclui esse companheiro da seleção de passes. Ainda permite chutar ou tocar para um terceiro jogador. A posse da CPU e as interrupções reiniciam a sequência. No campo de ataque, um passe de apoio de jogador de linha precisa reduzir a distância ao gol em pelo menos 15 unidades e não pode recuar no eixo do ataque. O jogo determina quem recebe o passe na prática.
 
 Uma exceção aos cortes gerais de nota permite chutar a partir de 29 pontos quando a distância ao gol é de até 18% do comprimento do campo, a abertura é de pelo menos 13 graus, a cobertura estimada do goleiro é de até 65% e não há bloqueio. A decisão por VE, quando ativa e com amostra suficiente, mantém prioridade. Ajustes em src/config.lua nos campos bloqueioRetorno, zonaRemate e notaRemate.
+
+## Auditoria das finalizações
+
+No CSV de chutes, bola_livre indica se o vínculo físico desapareceu durante a observação e incremento_alvo registra a variação do contador candidato. Nenhum dos dois confirma sozinho o chute. Se outra tentativa ocorrer em até 120 quadros com bola livre observada e incremento unitário antes da nova tentativa, o primeiro lance recebe possivel_segunda_bola e o seguinte referencia o quadro anterior em segunda_bola_de. Revise o vídeo antes de rotular. Não atribua o gol aos dois chutes. O modelo não usa os contadores posteriores ao chute como entradas.

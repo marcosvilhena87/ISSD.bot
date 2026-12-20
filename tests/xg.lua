@@ -53,3 +53,22 @@ s.owner=0
 log(32,s,false)
 assert(rows[6][16]=="posse_gk_inconclusiva")
 print("Defesa sem rebote OK")
+-- Segunda bola: separar as tentativas e atribuir o gol apenas a segunda.
+s.owner=s.controlled
+log(40,s,true)
+s.owner=0
+ram[0xDAA]=1
+log(54,s,false)
+s.owner=s.controlled
+log(124,s,true)
+assert(rows[7][16]=="possivel_segunda_bola")
+ram[0xDA2]=2
+log(139,nil,false)
+assert(rows[8][16]=="possivel_gol" and rows[8][26]==40)
+c.modelo={n=60,pesos={{0,-1,1,-1,1},{0,0,0,0,0},{0,0,0,0,0},{0,0,0,0,0}}}
+local q={distance=250,angle=45,cover=50,pressure=40}
+local base=c.estimar(70,c,q)
+assert(base.xg==0.25 and base.xc==0.25 and base.held==0.25)
+q.distance=100
+assert(c.estimar(70,c,q).xg>base.xg)
+print("Segunda bola e modelo contextual OK")

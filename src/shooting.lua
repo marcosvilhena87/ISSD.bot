@@ -41,7 +41,7 @@ return function(s,c)
   s.chance={grade=grade,distance=math.floor(distance+0.5),
     angle=math.floor(math.deg(opening)+0.5),blocks=blocks,
     cover=math.floor(cover*100+0.5),pressure=math.floor(nearest+0.5)}
-  local model=c.estimar and c.estimar(grade,c)
+  local model=c.estimar and c.estimar(grade,c,s.chance)
   s.chance.model=model
   -- Reduzir o corte apenas na zona de finalizacao ou diante do goleiro.
   local keeper=s.cpu[1]
