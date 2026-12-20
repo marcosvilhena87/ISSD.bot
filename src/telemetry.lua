@@ -31,7 +31,8 @@ return function(root,c)
       files[kind]=assert(io.open(base.."_"..kind..".csv","wb"))
     end
     row(files.eventos,"quadro","evento","estado","modo","p1","possuidor","bola_x","bola_y",
-      "p1_x","p1_y","acao","botao","quadros_recuperacao","lado_106E","fonte","direcao")
+      "p1_x","p1_y","acao","botao","quadros_recuperacao","lado_106E","fonte","direcao",
+      "nota_chute","distancia_gol","abertura_graus","bloqueios","cobertura_gk","distancia_marcador")
     row(files.resumo,"quadro","registro","quadros_p1","quadros_cpu","quadros_livres",
       "recuperacoes","perdas","quadros_ate_recuperar_total","media_quadros_recuperacao",
       "trocas_R","disputas_B","passes","chutes","laterais","reposicoes","quadros_goleiro_cpu","quadros_espera_reposicao")
@@ -59,13 +60,15 @@ return function(root,c)
     local t=stats
     t.n=t.n+1
     local key=a and a.key or ""
+    local q=s and s.chance or {}
     local function emit(name,elapsed)
       row(files.eventos,t.n,name,s and s.state or "",s and s.mode or "",
         s and string.format("0x%04X",s.controlled) or "",
         s and string.format("0x%04X",s.owner) or "",
         s and s.ball.x or "",s and s.ball.y or "",s and s.me.x or "",s and s.me.y or "",
         label,key,elapsed or "",s and s.rawSide and string.format("0x%02X",s.rawSide) or "",
-        s and s.source or "",s and s.dir or "")
+        s and s.source or "",s and s.dir or "",q.grade or "",q.distance or "",
+        q.angle or "",q.blocks or "",q.cover or "",q.pressure or "")
     end
     local state=s and s.state or label
     if state~=t.state then emit("estado") end
@@ -104,6 +107,10 @@ return function(root,c)
         end
         t.last=team
       end
+    end
+    if q.grade and key=="" and (not t.eval or t.n-t.eval>=15) then
+      emit("avaliacao")
+      t.eval=t.n
     end
     -- plan reutiliza a mesma tabela durante um pulso de varios quadros.
     if key~="" and a~=t.action then

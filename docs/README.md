@@ -57,3 +57,13 @@ A posse do goleiro adversário (0x1000) interrompe a sequência defensiva. O bot
 Os estados 1 (escanteio ou tiro de meta) e 2 (lateral) continuam fora da métrica. Quando o estado volta a 0, o bot aguarda deslocamento de pelo menos 6 unidades desde a última posição da reposição ou posse física do nosso time. Essa estimativa depende de o script observar a reposição. As cobranças do nosso time continuam habilitadas.
 
 No resumo, quadros_goleiro_cpu e quadros_espera_reposicao separam os quadros excluídos no estado 0. Esses quadros não entram em quadros_cpu, quadros_p1 ou quadros_livres. Compare as médias apenas entre versões que usam o mesmo critério.
+
+## Qualidade da finalização
+
+A nota de 0 a 100 é uma heurística inspirada no xG. Não é probabilidade de gol e não deve ser somada como gols esperados. Com posse de P1 no último quarto do campo, o bot estima distância, abertura entre as traves, pressão, bloqueios e cobertura do goleiro. Compara três alvos, com mira limitada às direções do controle. A meia largura da baliza é estimada em 6% da largura do campo.
+
+O chute exige pelo menos 48 pontos, abertura de 0,20 radiano e trajetória sem bloqueio. Ajustes em src/config.lua. Se a passagem estiver fechada, o bot tenta passar ou abrir o ângulo. Após X, mantendo a mesma posse contínua e posição dentro de 16 unidades, tenta outra jogada em vez de repetir o chute.
+
+No CSV de eventos, filtre comando e botão X para tentativas. A coluna nota_chute acompanha distancia_gol e distancia_marcador em unidades do jogo, abertura_graus, bloqueios e cobertura_gk (0 a 100, alinhamento estimado do goleiro). O evento avaliacao amostra decisões sem botão a cada 15 quadros no máximo. Para calibrar xG, confirme visualmente cada chute efetivo e seu resultado, separe partidas para validação e compare a frequência de gols por faixa de nota. O estado pós-gol isolado não identifica quem marcou.
+
+Execute `lua tests/shooting.lua` na raiz para comparar situações sintéticas.

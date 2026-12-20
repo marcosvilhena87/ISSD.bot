@@ -41,6 +41,7 @@ frame()
 ram[6]=1
 ram[0x106E]=0
 ram[0x62A]=160
+ram[0x102A]=110
 frame("X")
 assert(out["P1 Left"])
 ram[0xBA]=3
@@ -71,10 +72,12 @@ frame()
 ram[0xA6]=0x600
 ram[0x62A]=800
 for i=1,3200 do
-  local shooting=(i-1)%32<10
-  frame(shooting and "X" or "Right",{K=i==1})
+  local shooting=i<=10
+  frame(shooting and "X" or "neutral",{K=i==1})
   assert(out["P1 X"]==shooting)
 end
+ram[0x62A]=825
+frame("X")
 for state=3,5 do ram[0xBA]=state frame() end
 ram[0xBA]=0
 ram[0x62A]=500

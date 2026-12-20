@@ -10,8 +10,10 @@ local send,display=loadModule("controller"),loadModule("debug")
 assert(joypad.get()["P1 Right"]~=nil,"Abra a ROM SNES com controle P1")
 local log=loadModule("telemetry")(root,c)
 local on,hud,keys=false,true,{}
+local lastShot
 local prev,pulse,left,cool,switch,contact
 local function reset()
+  lastShot=nil
   prev,pulse,left,cool,switch,contact=nil,nil,0,0,0,0
 end
 reset()
@@ -21,6 +23,7 @@ local function plan(s)
     left=0
     if s.state==0 and prev.mode~="atacar" and s.mode=="atacar" then cool=0 end
   end
+  if lastShot and (s.owner~=lastShot.id or P.distance(lastShot,s.me)>16) then lastShot=nil end
   s.target=project(s,prev,c)
   prev=s
   cool,switch=math.max(0,cool-1),math.max(0,switch-1)
@@ -42,7 +45,12 @@ local function plan(s)
       a={x=40*s.dir,y=s.cy-s.me.y,key="A",frames=3,label="Reposicao"}
     end
   elseif s.mode=="atacar" then
-    a=attack(s,c,P,pass,shoot,cool==0)
+    if lastShot and cool==0 then
+      a=pass(s,c,P) or {x=0,y=s.me.y>s.cy and -40 or 40,label="Reposicionar"}
+    else
+      a=attack(s,c,P,pass,shoot,cool==0)
+      if a.key=="X" then lastShot=s.me end
+    end
   elseif s.mode~="apoio" and s.me.id~=0x500 then
     a=defend(s,c,P,switch==0,contact==0)
   end

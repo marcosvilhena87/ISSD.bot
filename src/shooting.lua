@@ -1,6 +1,47 @@
+-- Nota de oportunidade, sem calibracao probabilistica.
+local function clamp(x) return math.max(0,math.min(1,x)) end
 return function(s,c)
-  local gap=(s.goal-s.me.x)*s.dir
-  if gap>=0 and gap<=s.length*c.zonaChute and math.abs(s.cy-s.me.y)<=s.width*c.aberturaChute then
-    return {x=s.dir*60,y=s.cy-s.me.y,key="X",frames=10,label="Chutar"}
+  local p=s.me
+  local dx=(s.goal-p.x)*s.dir
+  local dy=s.cy-p.y
+  if p.id==0x500 or dx<=0 or dx>s.length*c.zonaChute then return end
+  local half=s.width*c.meiaTrave
+  local opening=math.atan((dy+half)/dx)-math.atan((dy-half)/dx)
+  local distance=math.sqrt(dx*dx+dy*dy)
+  local nearest=math.huge
+  for i=2,11 do
+    local q=s.cpu[i]
+    nearest=math.min(nearest,math.sqrt((q.x-p.x)^2+(q.y-p.y)^2))
+  end
+  local quality=50*clamp(1-distance/(s.length*c.zonaChute))
+      +40*clamp(opening/1.1)-12*clamp(1-nearest/c.pressao)
+  local best,aim,blocks,cover
+  -- Comparar centro e dois cantos. O direcional so permite mira aproximada.
+  for _,side in ipairs({0,-1,1}) do
+    local y=dy+side*half*0.70
+    local len=math.sqrt(dx*dx+y*y)
+    local blocked,gk=0,0
+    for i,q in ipairs(s.cpu) do
+      local u,v=(q.x-p.x)*s.dir,q.y-p.y
+      if u>0 and u<=dx then
+        local lateral=math.abs(u*y-v*dx)/len
+        if i==1 then
+          gk=clamp(1-lateral/(half*0.85))
+        elseif lateral<c.raioBloqueio then
+          blocked=blocked+1
+        end
+      end
+    end
+    local score=quality+10-18*gk-32*blocked
+    if not best or score>best then
+      best,aim,blocks,cover=score,y,blocked,gk
+    end
+  end
+  local grade=math.floor(100*clamp(best/100)+0.5)
+  s.chance={grade=grade,distance=math.floor(distance+0.5),
+    angle=math.floor(math.deg(opening)+0.5),blocks=blocks,
+    cover=math.floor(cover*100+0.5),pressure=math.floor(nearest+0.5)}
+  if grade>=c.notaChute and opening>=0.20 and blocks==0 then
+    return {x=s.dir*dx,y=aim,key="X",frames=10,label="Chutar "..grade}
   end
 end
