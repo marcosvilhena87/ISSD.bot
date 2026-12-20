@@ -81,9 +81,9 @@ frame("X")
 for state=3,5 do ram[0xBA]=state frame() end
 ram[0xBA]=0
 ram[0x62A]=500
-ram[0x72A]=670
+ram[0x72A]=630
 ram[0x72C]=300
-frame("A")
+frame("B")
 ram[0xA6]=0x700
 frame()
 ram[0xA6]=0x600
@@ -199,11 +199,17 @@ frame(nil,{U=true})
 ram[0x106E],ram[0xBA]=1,0
 for i=5,15 do ram[i*256+42],ram[i*256+44]=210,300 end
 for i=16,26 do ram[i*256+42],ram[i*256+44]=875,450 end
-ram[0x62A],ram[0x72A],ram[0x82A]=300,560,840
-ram[0x1ACC],ram[0xA6],ram[0x42A],ram[0x42C]=0x600,0x600,300,300
-frame("A",{K=true})
-ram[0x1ACC],ram[0xA6],ram[0x42A]=0x700,0x700,560
-frame("A")
+ram[0x62A],ram[0x72A],ram[0x82A]=590,710,840
+ram[0x1ACC],ram[0xA6],ram[0x42A],ram[0x42C]=0x600,0x600,590,300
+frame("B",{K=true})
+for i=1,2 do frame("B") end
+for i=3,31 do
+  frame("Right")
+  assert(not out["P1 B"] and not out["P1 A"])
+end
+frame("B")
+ram[0x1ACC],ram[0xA6],ram[0x42A]=0x700,0x700,710
+frame("B")
 ram[0x1ACC],ram[0xA6],ram[0x42A]=0x800,0x800,840
 frame("X")
 frame(nil,{U=true})

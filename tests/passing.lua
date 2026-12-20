@@ -16,12 +16,18 @@ for _,dir in ipairs({-1,1}) do
   s.ours[4].x=500
   s.ours[4].y=370
   local a=attack(s,c,P,pass,shoot,true)
-  assert(a.receiver==0x700 and a.key=="A" and a.x*dir>0)
+  assert(a.receiver==0x800 and a.key=="B" and a.x*dir>0)
+  -- Nenhum lancamento automatico mesmo com um unico alvo livre a 260.
+  s.ours[4].x=500-230*dir
+  assert(not pass(s,c,P))
+  s.ours[4].x=500
+  s.ours[3].x=500+35*dir
+  assert(pass(s,c,P).receiver==0x700)
   s.cpu[2]={x=500,y=300}
   assert(pass(s,c,P).receiver==0x800)
-  s.cpu[2]={x=500+160*dir,y=310}
+  s.cpu[2]={x=500+35*dir,y=310}
   assert(pass(s,c,P).receiver==0x800)
-  for i=1,11 do s.cpu[i]={x=500+130*dir,y=460} end
+  for i=1,11 do s.cpu[i]={x=500+25*dir,y=460} end
   assert(pass(s,c,P).receiver==0x800)
   s.ours[4].x=500-230*dir
   s.cpu[2]={x=s.me.x+dir*20,y=300}

@@ -29,18 +29,17 @@ return function(s,c,P,escape)
     local gain=start-P.distance(b,goal)
     local progressive=gain>=c.ganhoPasse and forward>=0
     local outlet=escape and forward>=-20 and gain>=-30
-    if b.id~=a.id and d>18 and d<=c.alcancePasse and (progressive or outlet)
+    if b.id~=a.id and d>18 and d<=math.min(140,c.alcancePasse) and (progressive or outlet)
         and b.x*s.dir<=line and math.abs(b.y-s.cy)<=s.width/2
         and math.abs(b.x-s.cx)<=s.length/2 then
       local space=math.min(70,P.nearest(s.cpu,b))
-      local high=d>140
-      if space>=(high and 26 or 17) and clear(s,a,dx,dy,d) then
+      if space>=20 and clear(s,a,dx,dy,d) then
         -- Premiar reducao da distancia ao gol e descontar tempo de voo.
-        local value=gain+0.30*forward+0.35*space-0.20*d-(high and 20 or 0)
+        local value=gain+0.20*forward+0.80*space-0.35*d
         if progressive then value=value+40 end
         if value>score then
           score=value
-          best={x=dx,y=dy,key=high and "A" or "B",frames=3,label="Passe "..i,
+          best={x=dx,y=dy,key="B",frames=3,label="Passe "..i,
             receiver=b.id,gain=math.floor(gain+0.5)}
         end
       end

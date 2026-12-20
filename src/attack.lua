@@ -7,8 +7,9 @@ return function(s,c,P,pass,shoot,ready)
     local closed=s.chance and ((c.usarVE and s.chance.model) or s.chance.blocks>0
       or s.chance.angle<12 or math.abs(s.cy-s.me.y)>s.width*0.16)
     local release=center or s.me.id==0x500
-    local option=pass(s,c,P,pressure or release or closed)
+    local option=not s.waitPass and pass(s,c,P,pressure or release or closed)
     if option then return option end
+    if release and s.waitPass then return {label="Aguardar saida"} end
     if release then return {x=50*s.dir,key="B",frames=3,label="Saida"} end
     if closed then
       return {x=0,y=s.cy-s.me.y>=0 and 40 or -40,label="Abrir angulo"}

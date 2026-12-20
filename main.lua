@@ -13,10 +13,10 @@ local send,display=loadModule("controller"),loadModule("debug")
 assert(joypad.get()["P1 Right"]~=nil,"Abra a ROM SNES com controle P1")
 local log=loadModule("telemetry")(root,c)
 local on,hud,keys=false,true,{}
-local lastShot
+local lastShot,passer,waitPass
 local prev,pulse,left,cool,switch,contact
 local function reset()
-  lastShot=nil
+  lastShot,passer,waitPass=nil,nil,0
   prev,pulse,left,cool,switch,contact=nil,nil,0,0,0,0
 end
 reset()
@@ -27,6 +27,9 @@ local function plan(s)
     if s.state==0 and s.mode=="atacar" and (prev.mode~="atacar" or prev.owner~=s.owner) then cool=0 end
   end
   if lastShot and (s.owner~=lastShot.id or P.distance(lastShot,s.me)>16) then lastShot=nil end
+  waitPass=math.max(0,waitPass-1)
+  if s.owner~=0 and s.owner~=passer then passer=nil end
+  s.waitPass=passer==s.owner and waitPass>0
   s.target=project(s,prev,c)
   prev=s
   cool,switch=math.max(0,cool-1),math.max(0,switch-1)
@@ -48,7 +51,7 @@ local function plan(s)
       a={x=40*s.dir,y=s.cy-s.me.y,key="A",frames=3,label="Reposicao"}
     end
   elseif s.mode=="atacar" then
-    if lastShot and cool==0 then
+    if lastShot and cool==0 and not s.waitPass then
       a=pass(s,c,P) or {x=0,y=s.me.y>s.cy and -40 or 40,label="Reposicionar"}
     else
       a=attack(s,c,P,pass,shoot,cool==0)
@@ -61,7 +64,8 @@ local function plan(s)
     pulse,left=a,a.frames-1
     if a.key=="R" then switch=c.troca
     elseif s.mode=="defender" then contact=c.pausaContato
-    elseif a.receiver then cool=c.intervaloPasse
+    elseif s.state==0 and a.key=="B" then
+      passer,waitPass=s.owner,c.intervaloPasse
     else cool=s.state==0 and c.intervalo or c.reposicao end
   end
   return a
