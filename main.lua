@@ -11,6 +11,7 @@ local defend,attack=loadModule("defense"),loadModule("attack")
 local pass,shoot=loadModule("passing"),loadModule("shooting")
 local send,display=loadModule("controller"),loadModule("debug")
 assert(joypad.get()["P1 Right"]~=nil,"Abra a ROM SNES com controle P1")
+local freeKick=loadModule("freekick")
 local log=loadModule("telemetry")(root,c)
 local on,hud,keys=false,true,{}
 local lastShot,passer,waitPass
@@ -88,6 +89,7 @@ while true do
   local k=input.get()
   if k.U then on=false elseif k.K then on=true end
   if k.H and not keys.H then hud=not hud end
+  local confirm=k.J and not keys.J
   keys=k
   local s,label=M.read()
   if s then
@@ -98,7 +100,12 @@ while true do
   end
   checkRestart(s)
   local a
-  if on and s and (s.mode=="goleiro_cpu" or s.mode=="aguardar_reposicao") then
+  local kick,info=freeKick(on and s or nil,c,P,confirm)
+  if on and s and s.state==3 and s.dir then
+    reset()
+    a,label=kick,info
+    if a then send(a,c) end
+  elseif on and s and (s.mode=="goleiro_cpu" or s.mode=="aguardar_reposicao") then
     reset()
     label=s.mode=="goleiro_cpu" and "Goleiro CPU | Aguardar" or "Aguardar reposicao"
   elseif on and s and not s.dir then

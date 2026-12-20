@@ -213,4 +213,22 @@ frame("B")
 ram[0x1ACC],ram[0xA6],ram[0x42A]=0x800,0x800,840
 frame("X")
 frame(nil,{U=true})
+-- Estado 3: bola parada, disparo, protecao contra repeticao e posse da CPU.
+ram[0xBA],ram[0x104C]=3,0
+for i=1,44 do frame(nil,{K=true}) end
+for i=1,10 do frame("X") end
+frame()
+ram[0xA6]=0x1100
+for i=1,55 do frame(nil,{J=i==1}) end
+ram[0xA6],ram[0x42A],ram[0x42C]=0,590,300
+ram[0x104C]=2
+frame()
+frame("B",{J=true})
+frame(nil,{U=true})
+ram[0x104C],ram[0xA6],ram[0x42A],ram[0x82A]=0,0x800,150,150
+ram[0x106E]=0
+for i=1,44 do frame(nil,{K=true}) end
+frame("X")
+assert(out["P1 Left"])
+frame(nil,{U=true})
 print(n.." quadros OK")

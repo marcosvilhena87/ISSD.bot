@@ -1,6 +1,7 @@
 -- ISS Deluxe USA, P1 contra CPU, controle padrao.
 return {
   telemetria = true, intervaloCSV = 300,
+  esperaFalta = 45,
   minAmostras=50, valorCanto=0, custoDefesa=0.05, usarVE=false, minimoVE=0.15,
   margem = 4, corrida = 26, previsao = 5,
   pressao = 35, alcancePasse = 140, ganhoPasse = 32, intervaloPasse = 32,

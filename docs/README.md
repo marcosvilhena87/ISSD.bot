@@ -21,7 +21,7 @@ Bot experimental em Lua para International Superstar Soccer Deluxe (USA), SNES, 
 
 A referência é o [mapa de WRAM](https://github.com/marcosvilhena87/ISSD.mapping/blob/HEAD/docs/RAM_MAP.md) e a [ROM USA](https://github.com/marcosvilhena87/ISSD.mapping/blob/HEAD/TARGET_ROM.md). A ROM não está incluída. As dimensões do campo, o sentido de Y e os parâmetros de movimento precisam de conferência em partida. O bot estima o gol pelo centro e comprimento do campo.
 
-Menus, faltas, impedimentos e pós-gol ficam a cargo do usuário. Na lateral, tenta B em direção ao receptor controlado quando outro jogador do time tem a bola. Se P1 for o cobrador, tenta A para dentro do campo. Na saída pela linha de fundo, só tenta A com P1 em posse física. A posse lógica pode ser imprecisa em bola neutra. O goleiro sem posse fica no controle do jogo ou do usuário. Não há garantia de partida completa sem intervenção.
+Menus, impedimentos e pós-gol ficam a cargo do usuário. Na lateral, tenta B em direção ao receptor controlado quando outro jogador do time tem a bola. Se P1 for o cobrador, tenta A para dentro do campo. Na saída pela linha de fundo, só tenta A com P1 em posse física. A posse lógica pode ser imprecisa em bola neutra. O goleiro sem posse fica no controle do jogo ou do usuário. Não há garantia de partida completa sem intervenção.
 
 Execute `lua tests/run.lua` na raiz com Lua 5.4. O teste simula as APIs do BizHawk e os dados de WRAM. Para validar no emulador, confira se o painel acompanha P1, se a direção inverte após o intervalo, se o jogador se aproxima da bola nos dois eixos e se U libera o controle imediatamente.
 
@@ -98,3 +98,9 @@ No CSV de eventos, os comandos com receptor_previsto identificam passes direcion
 A zona final abrange uma distância ao centro do gol de até 15% do comprimento do campo. O corte cai para 35 pontos e para 30 sob pressão de um marcador. O corte de 30 também vale em duelo com o goleiro à frente, a até 10% do comprimento do campo, se a distância ao gol for de até 20%. Exige abertura de pelo menos 10 graus e trajetória sem bloqueios de jogadores de linha. A nota original permanece intacta. Se usarVE estiver ativo e houver modelo aplicável, o VE continua decidindo no lugar da nota.
 
 Na zona final o bot tenta chutar antes de passar. Se houver bloqueio, procura passe progressivo ou muda o ângulo. Fora dela, pode avançar em diagonal para se aproximar. No CSV de eventos, zona_final e duelo_gk identificam as situações e corte_nota registra o limite heurístico. Teste os dois sentidos com lua tests/shooting.lua.
+
+## Tiro livre no estado 3
+
+Em AUTO, o bot aguarda 45 quadros de bola estável, posse lógica P1 e provável cobrador a até 40 unidades da bola. Perto do gol e em posição central, usa X. Mais longe, busca passe curto com B ou levanta a bola com A. A tecla J antecipa ou confirma a tentativa durante o estado 3, inclusive com posse indefinida. Não atua com orientação desconhecida, posse física da CPU ou bola livre com posse lógica da CPU. U devolve o controle manual.
+
+O estado 3 também pode indicar cartão, preparação ou pênalti. As condições de cobrança são estimativas. O evento comando identifica a jogada no CSV de eventos e o resumo conta cada tentativa como reposição. Essas cobranças ficam fora da calibração dos chutes de jogo corrido.

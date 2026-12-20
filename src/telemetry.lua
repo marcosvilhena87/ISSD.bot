@@ -147,7 +147,7 @@ return function(root,c)
     if key~="" and a~=t.action then
       local kind
       if s.state==2 then kind="throw"
-      elseif s.state==1 then kind="restart"
+      elseif s.state==1 or s.state==3 then kind="restart"
       elseif key=="R" then kind="swap"
       elseif s.mode=="defender" then kind="body"
       elseif key=="X" then kind="shot"

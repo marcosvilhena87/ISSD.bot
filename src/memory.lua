@@ -9,7 +9,7 @@ end
 function M.read()
   if u8(6)~=1 then return nil,"Pausa ou replay" end
   local state,side=u16(0xBA),u8(0x106E)
-  if state>2 then return nil,"Interrupcao "..state end
+  if state>3 then return nil,"Interrupcao "..state end
   local s={state=state,rawSide=side,controlled=u16(0x1ACC),
     owner=u16(0xA6),team=u8(0x104C),ball=M.point(0x400),
     cx=u16(0x12F2),cy=u16(0x12D8),length=u16(0x12A2),width=u16(0x12A4)}
