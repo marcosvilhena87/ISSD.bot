@@ -1,6 +1,7 @@
--- Um par de CSV por periodo em AUTO. Nenhuma escrita na WRAM.
+-- Tres CSV por periodo em AUTO. Nenhuma escrita na WRAM.
 return function(root,c)
   if not c.telemetria then return function() end end
+  local track
   local files,stats,base={},nil,nil
   local disabled=false
   local function notify(msg)
@@ -26,9 +27,13 @@ return function(root,c)
     repeat
       i=i+1
       base=stamp.."_"..i
-    until not exists(base.."_eventos.csv") and not exists(base.."_resumo.csv")
+    until not exists(base.."_eventos.csv") and not exists(base.."_resumo.csv") and not exists(base.."_chutes.csv")
     for _,kind in ipairs({"eventos","resumo"}) do
       files[kind]=assert(io.open(base.."_"..kind..".csv","wb"))
+    end
+    if c.shotlog then
+      files.chutes=assert(io.open(base.."_chutes.csv","wb"))
+      track=c.shotlog(files.chutes,row,c.readStat)
     end
     row(files.eventos,"quadro","evento","estado","modo","p1","possuidor","bola_x","bola_y",
       "p1_x","p1_y","acao","botao","quadros_recuperacao","lado_106E","fonte","direcao",
@@ -38,7 +43,7 @@ return function(root,c)
       "trocas_R","disputas_B","passes","chutes","laterais","reposicoes","quadros_goleiro_cpu","quadros_espera_reposicao")
     stats={n=0,p1=0,cpu=0,free=0,wins=0,loss=0,time=0,swap=0,body=0,pass=0,
       shot=0,throw=0,restart=0,keeper=0,waiting=0}
-    notify("CSV: "..base.."_eventos.csv e _resumo.csv")
+    notify("CSV: "..base.."_{eventos,resumo,chutes}.csv")
   end
   local function snapshot(t,kind)
     local mean=t.wins>0 and math.floor(t.time/t.wins+0.5) or ""
@@ -47,6 +52,7 @@ return function(root,c)
     for _,f in pairs(files) do assert(f:flush()) end
   end
   local function finish()
+    if stats and track then track(stats.n,nil,false,true) end
     if stats then snapshot(stats,"fim") end
     for _,f in pairs(files) do assert(f:close()) end
     files,stats={},nil
@@ -61,6 +67,7 @@ return function(root,c)
     t.n=t.n+1
     local key=a and a.key or ""
     local q=s and s.chance or {}
+    if track then track(t.n,s,key=="X" and a~=t.action and s and s.chance~=nil,false) end
     local function emit(name,elapsed)
       row(files.eventos,t.n,name,s and s.state or "",s and s.mode or "",
         s and string.format("0x%04X",s.controlled) or "",

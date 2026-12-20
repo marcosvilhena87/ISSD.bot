@@ -1,0 +1,33 @@
+-- Leitura independente de M.read: o placar pode mudar durante a interrupcao.
+return function(file,row,read)
+  row(file,"quadro","fim","jogador","nota","distancia","angulo","bloqueios","cobertura",
+    "marcador","gols_inicio","gols_fim","cantos_inicio","cantos_fim","alvo_inicio","alvo_fim",
+    "indicio","confirmado","xG","xC","VE","amostras")
+  local p
+  local function counters()
+    return read(0x0DA2),read(0x0DAC),read(0x0DAA)
+  end
+  local function close(n,status,g,k,h)
+    local q,m=p.q,p.q.model or {}
+    row(file,p.n,n,string.format("0x%04X",p.id),q.grade,q.distance,q.angle,q.blocks,q.cover,
+      q.pressure,p.g,g,p.k,k,p.h,h,status,"",m.xg or "",m.xc or "",m.ve or "",m.n or "")
+    p=nil
+  end
+  return function(n,s,newShot,ending)
+    if not p and not newShot then return end
+    local g,k,h=counters()
+    if p then
+      local dg,dk,dh=g-p.g,k-p.k,h-p.h
+      local status
+      if ending or newShot then status="inconclusivo"
+      elseif dg<0 or dk<0 or dh<0 or dg+dk>1 or dh>1 then status="inconsistente"
+      elseif dg==1 then status="possivel_gol"
+      elseif dk==1 then status="possivel_escanteio"
+      elseif s and s.owner~=0 and (s.owner~=p.id or p.free) then status="nova_posse"
+      elseif n-p.n>=180 then status="tempo_limite" end
+      if status then close(n,status,g,k,h)
+      elseif s and s.owner==0 then p.free=true end
+    end
+    if newShot then p={n=n,id=s.controlled,q=s.chance,g=g,k=k,h=h} end
+  end
+end

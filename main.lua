@@ -3,6 +3,9 @@ local source=debug and debug.getinfo and debug.getinfo(1,"S").source or ""
 local root=source:match("^@(.+[/\\])") or ""
 local function loadModule(name) return dofile(root.."src/"..name..".lua") end
 local c,M,P=loadModule("config"),loadModule("memory"),loadModule("players")
+c.modelo,c.estimar=loadModule("modelo"),loadModule("xg")
+c.shotlog=loadModule("shotlog")
+c.readStat=function(addr) return memory.read_u16_le(addr,"WRAM") end
 local project,classify=loadModule("ball"),loadModule("possession")
 local defend,attack=loadModule("defense"),loadModule("attack")
 local pass,shoot=loadModule("passing"),loadModule("shooting")

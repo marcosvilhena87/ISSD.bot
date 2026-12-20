@@ -4,7 +4,7 @@ return function(s,c,P,pass,shoot,ready)
   if ready then
     local shot=shoot(s,c)
     if shot then return shot end
-    if s.chance and (s.chance.blocks>0 or s.chance.angle<12 or math.abs(s.cy-s.me.y)>s.width*0.16) then
+    if s.chance and ((c.usarVE and s.chance.model) or s.chance.blocks>0 or s.chance.angle<12 or math.abs(s.cy-s.me.y)>s.width*0.16) then
       local alternative=pass(s,c,P)
       if alternative then return alternative end
       return {x=0,y=s.cy-s.me.y>=0 and 40 or -40,label="Abrir angulo"}

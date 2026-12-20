@@ -41,7 +41,11 @@ return function(s,c)
   s.chance={grade=grade,distance=math.floor(distance+0.5),
     angle=math.floor(math.deg(opening)+0.5),blocks=blocks,
     cover=math.floor(cover*100+0.5),pressure=math.floor(nearest+0.5)}
-  if grade>=c.notaChute and opening>=0.20 and blocks==0 then
-    return {x=s.dir*dx,y=aim,key="X",frames=10,label="Chutar "..grade}
+  local model=c.estimar and c.estimar(grade,c)
+  s.chance.model=model
+  local allowed=grade>=c.notaChute
+  if c.usarVE and model then allowed=model.ve>=c.minimoVE end
+  if allowed and opening>=0.20 and blocks==0 then
+    return {x=s.dir*dx,y=aim,key="X",frames=10,label=model and string.format("Chutar xG %.2f",model.xg) or "Chutar "..grade}
   end
 end

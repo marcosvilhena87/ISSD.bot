@@ -37,7 +37,7 @@ Para comparar versões, repita as mesmas jogadas a partir de estados salvos e re
 
 ## Telemetria
 
-Ao pressionar **K**, o bot abre dois arquivos em `relatorios/`. **U** encerra a sessão e grava a linha final. O encerramento normal pelo Lua Console também solicita a gravação se o emulador oferecer `event.onexit`. Cada nova ativação gera outro par, com data, hora e sufixo numérico. Para separar partidas, use U ao terminar cada uma e K no início da próxima.
+Ao pressionar **K**, o bot abre três arquivos em `relatorios/`. **U** encerra a sessão e grava a linha final. O encerramento normal pelo Lua Console também solicita a gravação se o emulador oferecer `event.onexit`. Cada nova ativação gera outro conjunto, com data, hora e sufixo numérico. Para separar partidas, use U ao terminar cada uma e K no início da próxima.
 
 - **eventos.csv** registra mudanças de estado, possuidor físico, perdas, recuperações e início de comandos com posição da bola e do P1. Filtre a coluna `evento` por `comando` para contar tentativas. Os botões indicam ordens enviadas, sem confirmação de sucesso pelo jogo.
 - **resumo.csv** contém totais acumulados. Use a última linha de cada arquivo, sem somar as linhas intermediárias. O registro `fim` indica encerramento normal. Os dados são gravados no primeiro quadro e a cada 300 quadros por padrão. Uma saída abrupta pode perder o trecho recente.
@@ -67,3 +67,14 @@ O chute exige pelo menos 48 pontos, abertura de 0,20 radiano e trajetória sem b
 No CSV de eventos, filtre comando e botão X para tentativas. A coluna nota_chute acompanha distancia_gol e distancia_marcador em unidades do jogo, abertura_graus, bloqueios e cobertura_gk (0 a 100, alinhamento estimado do goleiro). O evento avaliacao amostra decisões sem botão a cada 15 quadros no máximo. Para calibrar xG, confirme visualmente cada chute efetivo e seu resultado, separe partidas para validação e compare a frequência de gols por faixa de nota. O estado pós-gol isolado não identifica quem marcou.
 
 Execute `lua tests/shooting.lua` na raiz para comparar situações sintéticas.
+
+## Estimativa de xG por faixa de nota
+
+O terceiro CSV, com sufixo `_chutes.csv`, registra uma linha por comando X do bot, inclusive quando o jogo não executa a finalização. A linha é concluída após um indício, nova posse, nova tentativa, fim de sessão ou 180 quadros. Os contadores candidatos 0x0DA2 (gols), 0x0DAC (escanteios) e 0x0DAA (chutes no alvo) são comparados antes e depois. Mudanças podem ser tardias ou de outra jogada. O campo indicio nunca vira rótulo automaticamente.
+
+1. Revise as jogadas no replay. Na coluna confirmado, marque cada tentativa como `gol`, `escanteio` se o chute gerou diretamente esse resultado, `outro` para todos os demais chutes reais, inclusive bloqueados e para fora, ou `ignorar` para comandos sem chute ou casos incertos. Preserve o separador ponto e vírgula. Evite selecionar apenas lances bem-sucedidos.
+2. Separe partidas inteiras para validação. Na raiz, execute `python tools/calibrar.py relatorios/partida1_chutes.csv relatorios/partida2_chutes.csv` com os nomes reais de treino. Sem argumentos, lê todos os arquivos correspondentes. O programa exige revisão completa e substitui src/modelo.lua com os totais locais. Guarde a tabela ao atualizar o projeto.
+3. Reabra main.lua. Em cada faixa de dez pontos (a última inclui 100), xG é gols / chutes, xC é escanteios / chutes. As estimativas aparecem a partir de 50 chutes confirmados por faixa. Esse mínimo ajustável não assegura precisão. Confira a frequência de gols nas partidas reservadas antes de ativar decisões. As estimativas valem para os tipos de chute observados nesse jogo.
+4. Em src/config.lua, `usarVE=true` permite usar VE = xG + xC × valorCanto. O valor do escanteio começa em zero. Só altere com uma estimativa própria de gols por cobrança. O corte inicial minimoVE de 0.15 é experimental. O bot ainda exige trajetória livre e ângulo mínimo. Sem amostra suficiente ou com usarVE desligado, permanece a regra de nota. Os campos xG, xC e VE ficam vazios sem modelo aplicável.
+
+Teste com `lua tests/xg.lua`. Não misture os CSV dos testes com partidas reais.
