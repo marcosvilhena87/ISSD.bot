@@ -34,3 +34,14 @@ Em `src/config.lua`, as distâncias usam coordenadas do jogo e os intervalos con
 - `previsao` (5) limita a projeção de bola solta. A previsão diminui com a aproximação do jogador.
 
 Para comparar versões, repita as mesmas jogadas a partir de estados salvos e registre o tempo até a posse física do seu time, as faltas e as trocas de marcador. A posição relativa ao gol apenas estima se o contato vem por trás.
+
+## Telemetria
+
+Ao pressionar **K**, o bot abre dois arquivos em `relatorios/`. **U** encerra a sessão e grava a linha final. O encerramento normal pelo Lua Console também solicita a gravação se o emulador oferecer `event.onexit`. Cada nova ativação gera outro par, com data, hora e sufixo numérico. Para separar partidas, use U ao terminar cada uma e K no início da próxima.
+
+- **eventos.csv** registra mudanças de estado, possuidor físico, perdas, recuperações e início de comandos com posição da bola e do P1. Filtre a coluna `evento` por `comando` para contar tentativas. Os botões indicam ordens enviadas, sem confirmação de sucesso pelo jogo.
+- **resumo.csv** contém totais acumulados. Use a última linha de cada arquivo, sem somar as linhas intermediárias. O registro `fim` indica encerramento normal. Os dados são gravados no primeiro quadro e a cada 300 quadros por padrão. Uma saída abrupta pode perder o trecho recente.
+
+Os arquivos usam ponto e vírgula como delimitador. Os quadros contam iterações em AUTO, incluindo interrupções. Os três contadores de posse incluem apenas jogo corrido com dados válidos. P1 representa o time inteiro. Uma recuperação começa na primeira posse física da CPU e termina na posse física do nosso time. Bolas livres preservam a última equipe. Passes internos não contam como recuperação. Pausa, troca de lado, dados inválidos e reposições interrompem a sequência. A média é arredondada em quadros e fica vazia sem recuperações. Carregar um estado salvo pode alterar as métricas. Reinicie a sessão ao comparar tentativas.
+
+Em `src/config.lua`, use `telemetria = false` para desligar ou ajuste `intervaloCSV` para um inteiro positivo. Se a escrita falhar, o console informa o erro e o bot continua jogando. Verifique permissões e reinicie o script. Para testar o gerador sem gravar arquivos, execute `lua tests/telemetry.lua`. O teste integrado `lua tests/run.lua` cria CSVs simulados com a configuração padrão. Execute-o em uma cópia separada.

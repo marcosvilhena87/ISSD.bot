@@ -1,0 +1,122 @@
+-- Um par de CSV por periodo em AUTO. Nenhuma escrita na WRAM.
+return function(root,c)
+  if not c.telemetria then return function() end end
+  local files,stats,base={},nil,nil
+  local disabled=false
+  local function notify(msg)
+    if console and console.log then console.log(msg) else print(msg) end
+  end
+  local function row(file,...)
+    local fields={...}
+    for i,v in ipairs(fields) do
+      local str=tostring(v)
+      if str:find('[;"\r\n]') then str='"'..str:gsub('"','""')..'"' end
+      fields[i]=str
+    end
+    assert(file:write(table.concat(fields,";"),"\r\n"))
+  end
+  local function exists(path)
+    local f=io.open(path,"rb")
+    if f then f:close() return true end
+    return false
+  end
+  local function start()
+    local stamp=root.."relatorios/"..os.date("%Y%m%d_%H%M%S")
+    local i=0
+    repeat
+      i=i+1
+      base=stamp.."_"..i
+    until not exists(base.."_eventos.csv") and not exists(base.."_resumo.csv")
+    for _,kind in ipairs({"eventos","resumo"}) do
+      files[kind]=assert(io.open(base.."_"..kind..".csv","wb"))
+    end
+    row(files.eventos,"quadro","evento","estado","modo","p1","possuidor","bola_x","bola_y",
+      "p1_x","p1_y","acao","botao","quadros_recuperacao")
+    row(files.resumo,"quadro","registro","quadros_p1","quadros_cpu","quadros_livres",
+      "recuperacoes","perdas","quadros_ate_recuperar_total","media_quadros_recuperacao",
+      "trocas_R","disputas_B","passes","chutes","laterais","reposicoes")
+    stats={n=0,p1=0,cpu=0,free=0,wins=0,loss=0,time=0,swap=0,body=0,pass=0,
+      shot=0,throw=0,restart=0}
+    notify("CSV: "..base.."_eventos.csv e _resumo.csv")
+  end
+  local function snapshot(t,kind)
+    local mean=t.wins>0 and math.floor(t.time/t.wins+0.5) or ""
+    row(files.resumo,t.n,kind,t.p1,t.cpu,t.free,t.wins,t.loss,t.time,mean,
+      t.swap,t.body,t.pass,t.shot,t.throw,t.restart)
+    for _,f in pairs(files) do assert(f:flush()) end
+  end
+  local function finish()
+    if stats then snapshot(stats,"fim") end
+    for _,f in pairs(files) do assert(f:close()) end
+    files,stats={},nil
+  end
+  local function tick(on,s,a,label)
+    if not on then
+      if stats then finish() end
+      return
+    end
+    if not stats then start() end
+    local t=stats
+    t.n=t.n+1
+    local key=a and a.key or ""
+    local function emit(name,elapsed)
+      row(files.eventos,t.n,name,s and s.state or "",s and s.mode or "",
+        s and string.format("0x%04X",s.controlled) or "",
+        s and string.format("0x%04X",s.owner) or "",
+        s and s.ball.x or "",s and s.ball.y or "",s and s.me.x or "",s and s.me.y or "",
+        label,key,elapsed or "")
+    end
+    local state=s and s.state or label
+    if state~=t.state then emit("estado") end
+    t.state=state
+    if not s or s.state~=0 or t.dir~=s.dir then
+      t.last,t.since,t.owner=nil,nil,nil
+    end
+    t.dir=s and s.dir
+    if s and s.state==0 then
+      local team=s.owner==0 and "free" or (s.owner<0x1000 and "p1" or "cpu")
+      t[team]=t[team]+1
+      if s.owner~=t.owner then emit("posse") end
+      t.owner=s.owner
+      -- Preserva a ultima equipe durante o voo da bola.
+      if team~="free" and team~=t.last then
+        if team=="cpu" then
+          if t.last=="p1" then t.loss=t.loss+1 emit("perda") end
+          t.since=t.n
+        elseif t.last=="cpu" then
+          local elapsed=t.n-t.since
+          t.wins,t.time=t.wins+1,t.time+elapsed
+          emit("recuperacao",elapsed)
+        end
+        t.last=team
+      end
+    end
+    -- plan reutiliza a mesma tabela durante um pulso de varios quadros.
+    if key~="" and a~=t.action then
+      local kind
+      if s.state==2 then kind="throw"
+      elseif s.state==1 then kind="restart"
+      elseif key=="R" then kind="swap"
+      elseif s.mode=="defender" then kind="body"
+      elseif key=="X" then kind="shot"
+      else kind="pass" end
+      t[kind]=t[kind]+1
+      emit("comando")
+    end
+    t.action=a
+    if t.n==1 or t.n%c.intervaloCSV==0 then snapshot(t,"parcial") end
+  end
+  local function safe(...)
+    if disabled then return end
+    local ok,err=pcall(tick,...)
+    if not ok then
+      disabled=true
+      for _,f in pairs(files) do pcall(function() f:close() end) end
+      notify("Telemetria desativada. Confira relatorios/ e permissoes: "..tostring(err))
+    end
+  end
+  if event and event.onexit then
+    event.onexit(function() safe(false) end,"Finalizar CSV ISSD")
+  end
+  return safe
+end

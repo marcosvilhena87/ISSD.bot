@@ -8,6 +8,7 @@ local defend,attack=loadModule("defense"),loadModule("attack")
 local pass,shoot=loadModule("passing"),loadModule("shooting")
 local send,display=loadModule("controller"),loadModule("debug")
 assert(joypad.get()["P1 Right"]~=nil,"Abra a ROM SNES com controle P1")
+local log=loadModule("telemetry")(root,c)
 local on,hud,keys=false,true,{}
 local prev,pulse,left,cool,switch,contact
 local function reset()
@@ -65,13 +66,15 @@ while true do
       s,label=nil,"Dados invalidos"
     end
   end
+  local a
   if on and s then
-    local a=plan(s)
+    a=plan(s)
     if a then send(a,c) label=a.label else label="Controle manual" end
   else
     reset()
     label=label or "K iniciar"
   end
+  log(on,s,a,label)
   if hud then display(on,s,label) end
   emu.frameadvance()
 end
