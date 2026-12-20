@@ -84,3 +84,11 @@ Teste com `lua tests/xg.lua`. Não misture os CSV dos testes com partidas reais.
 Se o goleiro adversário mantiver a posse por seis quadros consecutivos em jogo corrido após X, o CSV sinaliza `possivel_defesa_sem_rebote`. Isso também pode ocorrer após um rebote seguido de domínio. Confirme pelo replay e use `defesa_sem_rebote` apenas para defesas diretas sem sobra. Revise os antigos registros `outro` antes de recalibrar.
 
 O desconto no VE é uma preferência tática. O peso experimental custoDefesa começa em 0,05 e pode ser zerado. Com 40 defesas seguras em 100 chutes na faixa, o desconto é 0,02. O xG continua igual à frequência de gols. Modelos antigos sem contagem de defesas não recebem desconto. Só há efeito na decisão com usarVE ligado e faixa com amostra suficiente.
+
+## Passes em velocidade
+
+Em jogo corrido o bot primeiro avalia o chute. A cada decisão disponível, procura companheiros que reduzam em pelo menos 38 unidades a distância até o centro do gol. Considera avanço, espaço, extensão do passe e obstáculos. Usa B até 140 unidades e A acima disso, até 300. A linha de impedimento é estimada pela bola e pelo penúltimo adversário. O jogo escolhe o receptor efetivo.
+
+Sob pressão, na saída ou com o chute fechado, aceita também um apoio curto que perca até 30 unidades em relação ao gol. Fora da saída do centro e do goleiro, evita apertar B sem opção identificada. Um novo portador pode decidir imediatamente. Para o mesmo portador, o intervalo após passe direcionado é de 16 quadros. Ajuste ganhoPasse, alcancePasse e intervaloPasse em src/config.lua.
+
+No CSV de eventos, os comandos com receptor_previsto identificam passes direcionados. O evento recepcao registra a primeira posse observada de outro companheiro e passe_cpu indica posse adversária. Compare possuidor com receptor_previsto. ganho_previsto usa posições dos jogadores e ganho_observado usa a redução da distância da bola ao gol. quadros_passe inclui a preparação do passe. Esses eventos são indícios e podem incluir desvios. Interrupção, nova ação antes de recepção ou mais de 150 quadros geram passe_incerto. Ao encerrar a sessão o último passe pode ficar sem desfecho. Rode lua tests/passing.lua para testar as duas direções.

@@ -4,13 +4,26 @@ return function(s,c,P,pass,shoot,ready)
   if ready then
     local shot=shoot(s,c)
     if shot then return shot end
-    if s.chance and ((c.usarVE and s.chance.model) or s.chance.blocks>0 or s.chance.angle<12 or math.abs(s.cy-s.me.y)>s.width*0.16) then
-      local alternative=pass(s,c,P)
-      if alternative then return alternative end
+    local closed=s.chance and ((c.usarVE and s.chance.model) or s.chance.blocks>0
+      or s.chance.angle<12 or math.abs(s.cy-s.me.y)>s.width*0.16)
+    local release=center or s.me.id==0x500
+    local option=pass(s,c,P,pressure or release or closed)
+    if option then return option end
+    if release then return {x=50*s.dir,key="B",frames=3,label="Saida"} end
+    if closed then
       return {x=0,y=s.cy-s.me.y>=0 and 40 or -40,label="Abrir angulo"}
     end
-    if pressure or center or s.me.id==0x500 then
-      return pass(s,c,P) or {x=50*s.dir,key="B",frames=3,label="Soltar bola"}
+    if pressure then
+      local y=s.cy>=s.me.y and 1 or -1
+      local closest=P.nearest(s.cpu,s.me)
+      for _,q in ipairs(s.cpu) do
+        if P.distance(q,s.me)==closest and q.y~=s.me.y then
+          y=q.y>s.me.y and -1 or 1
+          break
+        end
+      end
+      if math.abs(s.me.y-s.cy)>0.4*s.width then y=s.cy>s.me.y and 1 or -1 end
+      return {x=40*s.dir,y=35*y,label="Escapar"}
     end
   end
   return {x=48*s.dir,y=s.cy-s.me.y,run=not pressure,label="Conduzir"}

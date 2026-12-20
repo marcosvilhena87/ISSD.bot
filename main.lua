@@ -24,7 +24,7 @@ local function plan(s)
   if not prev or prev.state~=s.state or prev.dir~=s.dir then reset() end
   if prev and (prev.controlled~=s.controlled or prev.mode~=s.mode) then
     left=0
-    if s.state==0 and prev.mode~="atacar" and s.mode=="atacar" then cool=0 end
+    if s.state==0 and s.mode=="atacar" and (prev.mode~="atacar" or prev.owner~=s.owner) then cool=0 end
   end
   if lastShot and (s.owner~=lastShot.id or P.distance(lastShot,s.me)>16) then lastShot=nil end
   s.target=project(s,prev,c)
@@ -61,6 +61,7 @@ local function plan(s)
     pulse,left=a,a.frames-1
     if a.key=="R" then switch=c.troca
     elseif s.mode=="defender" then contact=c.pausaContato
+    elseif a.receiver then cool=c.intervaloPasse
     else cool=s.state==0 and c.intervalo or c.reposicao end
   end
   return a

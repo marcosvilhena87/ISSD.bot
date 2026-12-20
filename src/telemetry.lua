@@ -37,7 +37,8 @@ return function(root,c)
     end
     row(files.eventos,"quadro","evento","estado","modo","p1","possuidor","bola_x","bola_y",
       "p1_x","p1_y","acao","botao","quadros_recuperacao","lado_106E","fonte","direcao",
-      "nota_chute","distancia_gol","abertura_graus","bloqueios","cobertura_gk","distancia_marcador")
+      "nota_chute","distancia_gol","abertura_graus","bloqueios","cobertura_gk","distancia_marcador",
+      "receptor_previsto","ganho_previsto","ganho_observado","quadros_passe")
     row(files.resumo,"quadro","registro","quadros_p1","quadros_cpu","quadros_livres",
       "recuperacoes","perdas","quadros_ate_recuperar_total","media_quadros_recuperacao",
       "trocas_R","disputas_B","passes","chutes","laterais","reposicoes","quadros_goleiro_cpu","quadros_espera_reposicao")
@@ -68,14 +69,35 @@ return function(root,c)
     local key=a and a.key or ""
     local q=s and s.chance or {}
     if track then track(t.n,s,key=="X" and a~=t.action and s and s.chance~=nil,false) end
-    local function emit(name,elapsed)
+    local function emit(name,elapsed,link,gain)
+      local target=link or (name=="comando" and a and a.receiver and a)
       row(files.eventos,t.n,name,s and s.state or "",s and s.mode or "",
         s and string.format("0x%04X",s.controlled) or "",
         s and string.format("0x%04X",s.owner) or "",
         s and s.ball.x or "",s and s.ball.y or "",s and s.me.x or "",s and s.me.y or "",
         label,key,elapsed or "",s and s.rawSide and string.format("0x%02X",s.rawSide) or "",
         s and s.source or "",s and s.dir or "",q.grade or "",q.distance or "",
-        q.angle or "",q.blocks or "",q.cover or "",q.pressure or "")
+        q.angle or "",q.blocks or "",q.cover or "",q.pressure or "",
+        target and string.format("0x%04X",target.receiver) or "",target and target.gain or "",
+        gain or "",link and t.n-link.n or "")
+    end
+    local link=t.link
+    if link then
+      if not s or s.state~=0 or s.dir~=link.dir or t.n-link.n>150 then
+        emit("passe_incerto",nil,link)
+        t.link=nil
+      elseif s.owner~=0 and s.owner~=link.id then
+        local dist=math.sqrt((s.ball.x-s.goal)^2+(s.ball.y-s.cy)^2)
+        emit(s.owner<0x1000 and "recepcao" or "passe_cpu",nil,link,math.floor(link.start-dist+0.5))
+        t.link=nil
+      elseif key~="" and a~=t.action then
+        emit("passe_incerto",nil,link)
+        t.link=nil
+      end
+    end
+    if a and a.receiver and a~=t.action then
+      t.link={receiver=a.receiver,gain=a.gain,n=t.n,id=s.owner,dir=s.dir,
+        start=math.sqrt((s.ball.x-s.goal)^2+(s.ball.y-s.cy)^2)}
     end
     local state=s and s.state or label
     if state~=t.state then emit("estado") end

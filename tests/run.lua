@@ -195,4 +195,16 @@ for state=1,2 do
   frame("Right")
 end
 frame(nil,{U=true})
+-- Sequencia sem quadro livre: recepcao direta libera o segundo passe e o chute.
+ram[0x106E],ram[0xBA]=1,0
+for i=5,15 do ram[i*256+42],ram[i*256+44]=210,300 end
+for i=16,26 do ram[i*256+42],ram[i*256+44]=875,450 end
+ram[0x62A],ram[0x72A],ram[0x82A]=300,560,840
+ram[0x1ACC],ram[0xA6],ram[0x42A],ram[0x42C]=0x600,0x600,300,300
+frame("A",{K=true})
+ram[0x1ACC],ram[0xA6],ram[0x42A]=0x700,0x700,560
+frame("A")
+ram[0x1ACC],ram[0xA6],ram[0x42A]=0x800,0x800,840
+frame("X")
+frame(nil,{U=true})
 print(n.." quadros OK")
