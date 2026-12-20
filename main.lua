@@ -54,6 +54,20 @@ local function plan(s)
   end
   return a
 end
+-- O estado pode voltar a zero antes de a bola entrar em movimento.
+local restart
+local function checkRestart(s)
+  if not s then restart=nil return end
+  if s.state~=0 then
+    restart=s.ball
+  elseif restart then
+    if (s.owner>0 and s.owner<0x1000) or P.distance(s.ball,restart)>=6 then
+      restart=nil
+    elseif s.mode~="goleiro_cpu" then
+      s.mode="aguardar_reposicao"
+    end
+  end
+end
 while true do
   local k=input.get()
   if k.U then on=false elseif k.K then on=true end
@@ -66,8 +80,12 @@ while true do
       s,label=nil,"Dados invalidos"
     end
   end
+  checkRestart(s)
   local a
-  if on and s and not s.dir then
+  if on and s and (s.mode=="goleiro_cpu" or s.mode=="aguardar_reposicao") then
+    reset()
+    label=s.mode=="goleiro_cpu" and "Goleiro CPU | Aguardar" or "Aguardar reposicao"
+  elseif on and s and not s.dir then
     reset()
     label="Direcao incerta | Manual"
   elseif on and s then

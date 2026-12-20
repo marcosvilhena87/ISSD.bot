@@ -34,15 +34,15 @@ return function(root,c)
       "p1_x","p1_y","acao","botao","quadros_recuperacao","lado_106E","fonte","direcao")
     row(files.resumo,"quadro","registro","quadros_p1","quadros_cpu","quadros_livres",
       "recuperacoes","perdas","quadros_ate_recuperar_total","media_quadros_recuperacao",
-      "trocas_R","disputas_B","passes","chutes","laterais","reposicoes")
+      "trocas_R","disputas_B","passes","chutes","laterais","reposicoes","quadros_goleiro_cpu","quadros_espera_reposicao")
     stats={n=0,p1=0,cpu=0,free=0,wins=0,loss=0,time=0,swap=0,body=0,pass=0,
-      shot=0,throw=0,restart=0}
+      shot=0,throw=0,restart=0,keeper=0,waiting=0}
     notify("CSV: "..base.."_eventos.csv e _resumo.csv")
   end
   local function snapshot(t,kind)
     local mean=t.wins>0 and math.floor(t.time/t.wins+0.5) or ""
     row(files.resumo,t.n,kind,t.p1,t.cpu,t.free,t.wins,t.loss,t.time,mean,
-      t.swap,t.body,t.pass,t.shot,t.throw,t.restart)
+      t.swap,t.body,t.pass,t.shot,t.throw,t.restart,t.keeper,t.waiting)
     for _,f in pairs(files) do assert(f:flush()) end
   end
   local function finish()
@@ -74,11 +74,20 @@ return function(root,c)
       emit("orientacao")
     end
     t.rawSide,t.source=s and s.rawSide,s and s.source
-    if not s or s.state~=0 or (t.dir and s.dir and t.dir~=s.dir) then
+    local excluded=s and s.state==0 and (s.owner==0x1000 or s.mode=="aguardar_reposicao")
+    if excluded then
+      local kind=s.owner==0x1000 and "keeper" or "waiting"
+      t[kind]=t[kind]+1
+      if t.excluded~=kind then emit(kind=="keeper" and "goleiro_cpu" or "espera_reposicao") end
+      t.excluded=kind
+    else
+      t.excluded=nil
+    end
+    if excluded or not s or s.state~=0 or (t.dir and s.dir and t.dir~=s.dir) then
       t.last,t.since,t.owner=nil,nil,nil
     end
     if not s then t.dir=nil elseif s.dir then t.dir=s.dir end
-    if s and s.state==0 then
+    if s and s.state==0 and not excluded then
       local team=s.owner==0 and "free" or (s.owner<0x1000 and "p1" or "cpu")
       t[team]=t[team]+1
       if s.owner~=t.owner then emit("posse") end

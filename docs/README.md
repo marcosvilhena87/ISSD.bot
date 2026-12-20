@@ -42,10 +42,18 @@ Ao pressionar **K**, o bot abre dois arquivos em `relatorios/`. **U** encerra a 
 - **eventos.csv** registra mudanças de estado, possuidor físico, perdas, recuperações e início de comandos com posição da bola e do P1. Filtre a coluna `evento` por `comando` para contar tentativas. Os botões indicam ordens enviadas, sem confirmação de sucesso pelo jogo.
 - **resumo.csv** contém totais acumulados. Use a última linha de cada arquivo, sem somar as linhas intermediárias. O registro `fim` indica encerramento normal. Os dados são gravados no primeiro quadro e a cada 300 quadros por padrão. Uma saída abrupta pode perder o trecho recente.
 
-Os arquivos usam ponto e vírgula como delimitador. Os quadros contam iterações em AUTO, incluindo interrupções. Os três contadores de posse incluem apenas jogo corrido com dados válidos. P1 representa o time inteiro. Uma recuperação começa na primeira posse física da CPU e termina na posse física do nosso time. Bolas livres preservam a última equipe. Passes internos não contam como recuperação. Pausa, troca de lado, dados inválidos e reposições interrompem a sequência. A média é arredondada em quadros e fica vazia sem recuperações. Carregar um estado salvo pode alterar as métricas. Reinicie a sessão ao comparar tentativas.
+Os arquivos usam ponto e vírgula como delimitador. Os quadros contam iterações em AUTO, incluindo interrupções. Os três contadores de posse incluem apenas jogo corrido com dados válidos. P1 representa o time inteiro. Uma recuperação começa na primeira posse física de um jogador de linha da CPU e termina na posse física do nosso time. Bolas livres preservam a última equipe. Passes internos não contam como recuperação. Pausa, troca de lado, dados inválidos e reposições interrompem a sequência. A média é arredondada em quadros e fica vazia sem recuperações. Carregar um estado salvo pode alterar as métricas. Reinicie a sessão ao comparar tentativas.
 
 Em `src/config.lua`, use `telemetria = false` para desligar ou ajuste `intervaloCSV` para um inteiro positivo. Se a escrita falhar, o console informa o erro e o bot continua jogando. Verifique permissões e reinicie o script. Para testar o gerador sem gravar arquivos, execute `lua tests/telemetry.lua`. O teste integrado `lua tests/run.lua` cria CSVs simulados com a configuração padrão. Execute-o em uma cópia separada.
 
 ## Diagnóstico de orientação
 
 Quando 0x106E sai de 0/1, o painel preserva a posse e exibe o byte bruto. GK indica direção estimada pelos goleiros quando ambos estão dentro do campo em quartos opostos. Com fonte ? o bot suspende os comandos e continua registrando a posse. A retomada é automática. O CSV de eventos inclui orientacao, lado_106E, fonte e direcao (1 para direita, -1 para esquerda ou vazio quando incerta).
+
+## Recuperação em jogo corrido
+
+A posse do goleiro adversário (0x1000) interrompe a sequência defensiva. O bot não envia comandos durante essa posse. A contagem recomeça quando um jogador de linha da CPU domina a bola. Se a bola ficar livre, a interceptação pode ocorrer antes do início da contagem.
+
+Os estados 1 (escanteio ou tiro de meta) e 2 (lateral) continuam fora da métrica. Quando o estado volta a 0, o bot aguarda deslocamento de pelo menos 6 unidades desde a última posição da reposição ou posse física do nosso time. Essa estimativa depende de o script observar a reposição. As cobranças do nosso time continuam habilitadas.
+
+No resumo, quadros_goleiro_cpu e quadros_espera_reposicao separam os quadros excluídos no estado 0. Esses quadros não entram em quadros_cpu, quadros_p1 ou quadros_livres. Compare as médias apenas entre versões que usam o mesmo critério.

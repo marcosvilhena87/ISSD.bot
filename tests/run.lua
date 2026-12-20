@@ -1,5 +1,5 @@
 -- Execute da raiz com lua tests/run.lua
-local ram={[6]=1,[0x106E]=1,[0x1ACC]=0x600,[0xA6]=0x1000,
+local ram={[6]=1,[0x106E]=1,[0x1ACC]=0x600,[0xA6]=0x1100,
   [0x12F2]=500,[0x12D8]=300,[0x12A2]=800,[0x12A4]=500,
   [0x42A]=550,[0x42C]=190}
 for i=5,26 do
@@ -61,7 +61,7 @@ ram[0x1ACC]=0x600
 ram[0x106E]=2
 frame()
 ram[0x106E]=1
-ram[0xA6]=0x1000
+ram[0xA6]=0x1100
 ram[0x72A]=550
 ram[0x72C]=190
 ram[0x62A]=200
@@ -110,6 +110,8 @@ frame()
 ram[0xA6]=0
 frame()
 ram[0xBA]=0
+frame()
+ram[0x42C]=636
 frame("Down")
 assert(not out["P1 B"])
 -- Disputa frontal, intervalo, recuperacao e troca de lado.
@@ -171,5 +173,23 @@ frame()
 assert(hud[41]:find("atacar") and hud[5]:find("incerta"))
 ram[0x106E]=1
 frame("Right")
+frame(nil,{U=true})
+-- Goleiro perto ou longe, sem B, R nem movimento.
+ram[0xA6]=0x1000
+ram[0x42A],ram[0x42C]=452,300
+frame(nil,{K=true})
+assert(hud[5]:find("Goleiro CPU"))
+ram[0x42A]=800
+frame()
+for state=1,2 do
+  ram[0xBA],ram[0xA6]=state,0x1100
+  frame()
+  ram[0xBA]=0
+  frame()
+  ram[0x42A]=ram[0x42A]-2
+  frame()
+  ram[0x42A]=ram[0x42A]-8
+  frame("Right")
+end
 frame(nil,{U=true})
 print(n.." quadros OK")

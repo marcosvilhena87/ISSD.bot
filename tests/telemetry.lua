@@ -26,7 +26,7 @@ local function step(owner,a)
 end
 step(0x1100)
 step(0)
-step(0x1000)
+step(0x1200)
 step(0)
 local pass={key="B"}
 step(0x600,pass)
@@ -39,12 +39,26 @@ step(0x600)
 exit()
 local summary=files["relatorios/teste_1_resumo.csv"]
 assert(summary.closed and #summary.rows==5)
-assert(summary.rows[5]=="11;fim;4;3;3;1;1;4;4;0;0;1;0;0;0")
+assert(summary.rows[5]=="11;fim;4;3;3;1;1;4;4;0;0;1;0;0;0;0;0")
 local events=files["relatorios/teste_1_eventos.csv"]
 assert(events.closed and table.concat(events.rows):find("5;recuperacao;"))
 step(0)
 log(false)
 assert(files["relatorios/teste_2_resumo.csv"].closed)
+step(0x1100)
+step(0x1000)
+step(0x1000)
+step(0x600)
+s.state=1
+step(0x1100)
+s.state=0
+s.mode="aguardar_reposicao"
+log(true,s,nil,"espera")
+step(0x1100)
+step(0)
+step(0x600)
+log(false)
+assert(files["relatorios/teste_3_resumo.csv"].rows[5]=="9;fim;2;2;1;1;0;2;2;0;0;0;0;0;0;2;1")
 env.io.open=function() return nil,"sem acesso" end
 step(0)
 assert(warning:find("sem acesso"))
