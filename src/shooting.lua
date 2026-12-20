@@ -43,9 +43,24 @@ return function(s,c)
     cover=math.floor(cover*100+0.5),pressure=math.floor(nearest+0.5)}
   local model=c.estimar and c.estimar(grade,c)
   s.chance.model=model
-  local allowed=grade>=c.notaChute
+  -- Reduzir o corte apenas na zona de finalizacao ou diante do goleiro.
+  local keeper=s.cpu[1]
+  local kgap=(keeper.x-p.x)*s.dir
+  local kd=math.sqrt(kgap^2+(keeper.y-p.y)^2)
+  local duel=kgap>=0 and kgap<=dx and kd<=s.length*c.raioGoleiro
+      and distance<=s.length*0.20
+  local close=distance<=s.length*c.zonaFinal or duel
+  local threshold=c.notaChute
+  if close then
+    threshold=(duel or nearest<c.pressao) and c.notaDuelo or c.notaFinal
+  end
+  s.chance.close,s.chance.duel=close,duel
+  s.chance.threshold=threshold
+  local allowed=grade>=threshold
   if c.usarVE and model then allowed=model.ve>=c.minimoVE end
-  if allowed and opening>=0.20 and blocks==0 then
-    return {x=s.dir*dx,y=aim,key="X",frames=10,label=model and string.format("Chutar xG %.2f",model.xg) or "Chutar "..grade}
+  if allowed and opening>=(close and math.rad(10) or 0.20) and blocks==0 then
+    -- Preservar o componente para frente mesmo em angulos fechados.
+    local forward=math.max(dx,math.abs(aim)*0.5,c.margem+1)
+    return {x=s.dir*forward,y=aim,key="X",frames=10,label=model and string.format("Chutar xG %.2f",model.xg) or "Chutar "..grade}
   end
 end

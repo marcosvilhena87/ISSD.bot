@@ -18,3 +18,25 @@ assert(a and f and g and a.x==-g.x and near==mirror)
 assert(not b and not d and not e and n==1)
 assert(open>near and near>far and near>angle and near>blocked)
 print("central, distante, lateral, bloqueado, goleiro deslocado",near,far,angle,blocked,open)
+local attack=dofile("src/attack.lua")
+local P=dofile("src/players.lua")
+for _,dir in ipairs({1,-1}) do
+  local s={me={id=0x600,x=-115*dir,y=0},dir=dir,goal=0,cx=-400*dir,cy=0,width=500,length=800,
+    cpu={{x=-5*dir,y=0}}}
+  for i=2,11 do s.cpu[i]={x=-300*dir,y=180} end
+  local function noPass() error("Passe antes de chute livre") end
+  local a=attack(s,c,P,noPass,shoot,true)
+  print("zona",s.chance.grade,a.key)
+  assert(s.chance.grade<48 and a.key=="X" and a.x*dir>0)
+  s.me.x,s.cpu[1].x=-130*dir,-65*dir
+  a=attack(s,c,P,noPass,shoot,true)
+  print("duelo",s.chance.grade,a.key)
+  assert(s.chance.duel and s.chance.grade<35 and a.key=="X")
+  s.cpu[2]={x=-115*dir,y=0}
+  a=attack(s,c,P,function() return nil end,shoot,true)
+  assert(s.chance.blocks>0 and not a.key and a.y~=0)
+  s.cpu[2]={x=-300*dir,y=180}
+  s.me.x,s.me.y=-145*dir,95
+  a=attack(s,c,P,function() return nil end,shoot,true)
+  assert(not a.key and a.x*dir>0 and a.y<0)
+end

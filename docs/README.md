@@ -62,7 +62,7 @@ No resumo, quadros_goleiro_cpu e quadros_espera_reposicao separam os quadros exc
 
 A nota de 0 a 100 é uma heurística inspirada no xG. Não é probabilidade de gol e não deve ser somada como gols esperados. Com posse de P1 no último quarto do campo, o bot estima distância, abertura entre as traves, pressão, bloqueios e cobertura do goleiro. Compara três alvos, com mira limitada às direções do controle. A meia largura da baliza é estimada em 6% da largura do campo.
 
-O chute exige pelo menos 48 pontos, abertura de 0,20 radiano e trajetória sem bloqueio. Ajustes em src/config.lua. Se a passagem estiver fechada, o bot tenta passar ou abrir o ângulo. Após X, mantendo a mesma posse contínua e posição dentro de 16 unidades, tenta outra jogada em vez de repetir o chute.
+Fora da zona final, a regra por nota exige 48 pontos, abertura de 0,20 radiano e trajetória sem bloqueio. Ajustes em src/config.lua. Se a passagem estiver fechada, o bot tenta passar ou abrir o ângulo. Após X, mantendo a mesma posse contínua e posição dentro de 16 unidades, tenta outra jogada em vez de repetir o chute.
 
 No CSV de eventos, filtre comando e botão X para tentativas. A coluna nota_chute acompanha distancia_gol e distancia_marcador em unidades do jogo, abertura_graus, bloqueios e cobertura_gk (0 a 100, alinhamento estimado do goleiro). O evento avaliacao amostra decisões sem botão a cada 15 quadros no máximo. Para calibrar xG, confirme visualmente cada chute efetivo e seu resultado, separe partidas para validação e compare a frequência de gols por faixa de nota. O estado pós-gol isolado não identifica quem marcou.
 
@@ -92,3 +92,9 @@ Em jogo corrido o bot primeiro avalia o chute. A cada decisão disponível, proc
 Sob pressão, na saída ou com o chute fechado, aceita também um apoio curto que perca até 30 unidades em relação ao gol. Fora da saída do centro e do goleiro, evita apertar B sem opção identificada. Um novo portador pode decidir imediatamente. Para o mesmo portador, o intervalo entre tentativas de passe é de 32 quadros, sem impedir uma finalização. Ajuste ganhoPasse, alcancePasse e intervaloPasse em src/config.lua.
 
 No CSV de eventos, os comandos com receptor_previsto identificam passes direcionados. O evento recepcao registra a primeira posse observada de outro companheiro e passe_cpu indica posse adversária. Compare possuidor com receptor_previsto. ganho_previsto usa posições dos jogadores e ganho_observado usa a redução da distância da bola ao gol. quadros_passe inclui a preparação do passe. Esses eventos são indícios e podem incluir desvios. Interrupção, nova ação antes de recepção ou mais de 150 quadros geram passe_incerto. Ao encerrar a sessão o último passe pode ficar sem desfecho. Rode lua tests/passing.lua para testar as duas direções.
+
+## Agressividade próxima ao gol
+
+A zona final abrange uma distância ao centro do gol de até 15% do comprimento do campo. O corte cai para 35 pontos e para 30 sob pressão de um marcador. O corte de 30 também vale em duelo com o goleiro à frente, a até 10% do comprimento do campo, se a distância ao gol for de até 20%. Exige abertura de pelo menos 10 graus e trajetória sem bloqueios de jogadores de linha. A nota original permanece intacta. Se usarVE estiver ativo e houver modelo aplicável, o VE continua decidindo no lugar da nota.
+
+Na zona final o bot tenta chutar antes de passar. Se houver bloqueio, procura passe progressivo ou muda o ângulo. Fora dela, pode avançar em diagonal para se aproximar. No CSV de eventos, zona_final e duelo_gk identificam as situações e corte_nota registra o limite heurístico. Teste os dois sentidos com lua tests/shooting.lua.

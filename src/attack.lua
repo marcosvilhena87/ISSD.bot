@@ -6,13 +6,31 @@ return function(s,c,P,pass,shoot,ready)
     if shot then return shot end
     local closed=s.chance and ((c.usarVE and s.chance.model) or s.chance.blocks>0
       or s.chance.angle<12 or math.abs(s.cy-s.me.y)>s.width*0.16)
+    local q=s.chance
+    if q and q.close and not (c.usarVE and q.model) then
+      -- Buscar uma janela de chute, evitando o passe de retorno sob pressao.
+      local gap=(s.goal-s.me.x)*s.dir
+      local dy=s.cy-s.me.y
+      if q.blocks>0 and not s.waitPass then
+        local layoff=pass(s,c,P,false)
+        if layoff then return layoff end
+      end
+      local y=0
+      if math.abs(dy)>s.width*0.04 then
+        y=dy>0 and 40 or -40
+      elseif q.blocks>0 or q.duel then
+        y=s.cpu[1].y>=s.me.y and -40 or 40
+      end
+      return {x=gap>20 and 40*s.dir or 0,y=y,label="Buscar chute"}
+    end
     local release=center or s.me.id==0x500
     local option=not s.waitPass and pass(s,c,P,pressure or release or closed)
     if option then return option end
     if release and s.waitPass then return {label="Aguardar saida"} end
     if release then return {x=50*s.dir,key="B",frames=3,label="Saida"} end
     if closed then
-      return {x=0,y=s.cy-s.me.y>=0 and 40 or -40,label="Abrir angulo"}
+      return {x=math.abs(s.goal-s.me.x)>s.length*c.zonaFinal and 40*s.dir or 0,
+        y=s.cy-s.me.y>=0 and 40 or -40,label="Abrir angulo"}
     end
     if pressure then
       local y=s.cy>=s.me.y and 1 or -1
