@@ -12,7 +12,8 @@ local out,k
 joypad={get=function() return {["P1 Right"]=false} end,
   set=function(t) assert(not out) out=t end}
 input={get=function() return k end}
-gui={text=function() end}
+local hud={}
+gui={text=function(_,y,line) hud[y]=line end}
 emu={frameadvance=coroutine.yield}
 local bot=coroutine.create(assert(loadfile("main.lua")))
 local n=0
@@ -155,5 +156,20 @@ ram[0x62A],ram[0x42C]=460,310
 frame("Down")
 ram[0x42C]=250
 frame("Up")
+frame(nil,{U=true})
+-- Posse propria com byte de orientacao fora do dominio.
+ram[0x106E],ram[0xA6]=0x88,0x600
+ram[0x62A],ram[0x62C]=450,300
+ram[0x52A],ram[0x102A]=140,860
+for i=17,26 do ram[i*256+42]=750 end
+frame("Right",{K=true})
+assert(hud[41]:find("Posse 0600") and hud[59]:find("0x88") and hud[59]:find("GK"))
+ram[0x52A],ram[0x102A]=860,140
+frame("Left")
+ram[0x102A]=850
+frame()
+assert(hud[41]:find("atacar") and hud[5]:find("incerta"))
+ram[0x106E]=1
+frame("Right")
 frame(nil,{U=true})
 print(n.." quadros OK")

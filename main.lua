@@ -67,7 +67,10 @@ while true do
     end
   end
   local a
-  if on and s then
+  if on and s and not s.dir then
+    reset()
+    label="Direcao incerta | Manual"
+  elseif on and s then
     a=plan(s)
     if a then send(a,c) label=a.label else label="Controle manual" end
   else

@@ -31,7 +31,7 @@ return function(root,c)
       files[kind]=assert(io.open(base.."_"..kind..".csv","wb"))
     end
     row(files.eventos,"quadro","evento","estado","modo","p1","possuidor","bola_x","bola_y",
-      "p1_x","p1_y","acao","botao","quadros_recuperacao")
+      "p1_x","p1_y","acao","botao","quadros_recuperacao","lado_106E","fonte","direcao")
     row(files.resumo,"quadro","registro","quadros_p1","quadros_cpu","quadros_livres",
       "recuperacoes","perdas","quadros_ate_recuperar_total","media_quadros_recuperacao",
       "trocas_R","disputas_B","passes","chutes","laterais","reposicoes")
@@ -64,15 +64,20 @@ return function(root,c)
         s and string.format("0x%04X",s.controlled) or "",
         s and string.format("0x%04X",s.owner) or "",
         s and s.ball.x or "",s and s.ball.y or "",s and s.me.x or "",s and s.me.y or "",
-        label,key,elapsed or "")
+        label,key,elapsed or "",s and s.rawSide and string.format("0x%02X",s.rawSide) or "",
+        s and s.source or "",s and s.dir or "")
     end
     local state=s and s.state or label
     if state~=t.state then emit("estado") end
     t.state=state
-    if not s or s.state~=0 or t.dir~=s.dir then
+    if s and (s.rawSide~=t.rawSide or s.source~=t.source or s.dir~=t.dir) then
+      emit("orientacao")
+    end
+    t.rawSide,t.source=s and s.rawSide,s and s.source
+    if not s or s.state~=0 or (t.dir and s.dir and t.dir~=s.dir) then
       t.last,t.since,t.owner=nil,nil,nil
     end
-    t.dir=s and s.dir
+    if not s then t.dir=nil elseif s.dir then t.dir=s.dir end
     if s and s.state==0 then
       local team=s.owner==0 and "free" or (s.owner<0x1000 and "p1" or "cpu")
       t[team]=t[team]+1
