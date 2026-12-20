@@ -3,5 +3,6 @@ return {
   margem = 4, corrida = 26, previsao = 5,
   pressao = 35, alcancePasse = 210,
   zonaChute = 0.23, aberturaChute = 0.28,
-  intervalo = 32, troca = 55, reposicao = 85,
+  intervalo = 32, troca = 30, reposicao = 85,
+  contato = 14, pausaContato = 20, vantagemTroca = 34, distanciaTroca = 72,
 }

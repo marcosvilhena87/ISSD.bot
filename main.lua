@@ -9,9 +9,9 @@ local pass,shoot=loadModule("passing"),loadModule("shooting")
 local send,display=loadModule("controller"),loadModule("debug")
 assert(joypad.get()["P1 Right"]~=nil,"Abra a ROM SNES com controle P1")
 local on,hud,keys=false,true,{}
-local prev,pulse,left,cool,switch
+local prev,pulse,left,cool,switch,contact
 local function reset()
-  prev,pulse,left,cool,switch=nil,nil,0,0,0
+  prev,pulse,left,cool,switch,contact=nil,nil,0,0,0,0
 end
 reset()
 local function plan(s)
@@ -23,6 +23,7 @@ local function plan(s)
   s.target=project(s,prev,c)
   prev=s
   cool,switch=math.max(0,cool-1),math.max(0,switch-1)
+  contact=math.max(0,contact-1)
   if left>0 then left=left-1 return pulse end
   local a
   if s.state==2 then
@@ -42,11 +43,12 @@ local function plan(s)
   elseif s.mode=="atacar" then
     a=attack(s,c,P,pass,shoot,cool==0)
   elseif s.mode~="apoio" and s.me.id~=0x500 then
-    a=defend(s,c,P,switch==0)
+    a=defend(s,c,P,switch==0,contact==0)
   end
   if a and a.key then
     pulse,left=a,a.frames-1
-    if s.mode=="defender" then switch=c.troca
+    if a.key=="R" then switch=c.troca
+    elseif s.mode=="defender" then contact=c.pausaContato
     else cool=s.state==0 and c.intervalo or c.reposicao end
   end
   return a

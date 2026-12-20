@@ -64,7 +64,7 @@ ram[0xA6]=0x1000
 ram[0x72A]=550
 ram[0x72C]=190
 ram[0x62A]=200
-frame("B")
+frame("R")
 frame(nil,{U=true})
 frame()
 ram[0xA6]=0x600
@@ -111,4 +111,49 @@ frame()
 ram[0xBA]=0
 frame("Down")
 assert(not out["P1 B"])
+-- Disputa frontal, intervalo, recuperacao e troca de lado.
+ram[0x1ACC],ram[0xA6]=0x600,0x1100
+ram[0x62A],ram[0x62C]=490,300
+ram[0x42A],ram[0x42C]=500,300
+ram[0x112A],ram[0x112C]=502,300
+frame("B")
+assert(out["P1 Right"] and not out["P1 R"])
+for i=1,19 do
+  frame("Right")
+  assert(not out["P1 B"] and not out["P1 A"])
+end
+frame("B")
+ram[0xA6]=0x600
+ram[0x112A]=700
+frame("Right")
+assert(not out["P1 B"])
+ram[0xA6],ram[0x106E]=0x1100,0
+ram[0x112A]=502
+frame("Right")
+assert(not out["P1 B"])
+ram[0x62A]=510
+frame("B")
+assert(out["P1 Left"])
+-- Bola solta: trocar uma vez, sem repetir R nem usar B.
+ram[0xA6],ram[0x104C]=0,1
+ram[0x62A],ram[0x72A],ram[0x72C]=200,505,300
+frame("R")
+for i=1,29 do
+  frame("Right")
+  assert(not out["P1 R"] and not out["P1 B"])
+end
+ram[0x104C]=0
+frame("Right")
+assert(not out["P1 R"])
+-- So o goleiro esta mais perto.
+ram[0x104C],ram[0x52A]=1,500
+for i=6,15 do ram[i*256+42]=200 end
+frame("Right")
+assert(not out["P1 R"])
+-- Passe rapido: prever deslocamento vertical, sem extrapolar saltos.
+ram[0x62A],ram[0x42C]=460,310
+frame("Down")
+ram[0x42C]=250
+frame("Up")
+frame(nil,{U=true})
 print(n.." quadros OK")

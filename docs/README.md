@@ -13,7 +13,7 @@ Bot experimental em Lua para International Superstar Soccer Deluxe (USA), SNES, 
 ## Decisões
 
 - memory.lua e players.lua leem o campo, a bola e os 22 jogadores. possession.lua prioriza o possuidor físico. ball.lua projeta a trajetória por poucos quadros.
-- defense.lua persegue a bola, tenta fechar a linha para o gol e solicita troca com B quando há um companheiro mais próximo. O jogo escolhe o marcador.
+- defense.lua fecha o caminho para o gol e pede a troca com R quando um jogador de linha tem vantagem na posição atual e na posição prevista da bola. O jogo escolhe o marcador. Perto do adversário com posse, usa B para disputar de frente ou de lado. Não aciona carrinhos. Veja o [manual do SNES, página 17](https://bdjogos.com.br/manuais/288-international-superstar-soccer-deluxe-super-nintendo-manual-bra.pdf#page=17).
 - attack.lua conduz em direção ao gol. passing.lua avalia avanço, distância, espaço e adversários na linha de passe. A direção sugere o receptor ao jogo. shooting.lua usa distância e ângulo aproximado para acionar X.
 - controller.lua envia os botões. main.lua limita a duração e a frequência das ações. debug.lua exibe o painel. Ajuste `src/config.lua` e reinicie o script para aplicar mudanças.
 
@@ -24,3 +24,13 @@ A referência é o [mapa de WRAM](https://github.com/marcosvilhena87/ISSD.mappin
 Menus, faltas, impedimentos e pós-gol ficam a cargo do usuário. Na lateral, tenta B em direção ao receptor controlado quando outro jogador do time tem a bola. Se P1 for o cobrador, tenta A para dentro do campo. Na saída pela linha de fundo, só tenta A com P1 em posse física. A posse lógica pode ser imprecisa em bola neutra. O goleiro sem posse fica no controle do jogo ou do usuário. Não há garantia de partida completa sem intervenção.
 
 Execute `lua tests/run.lua` na raiz com Lua 5.4. O teste simula as APIs do BizHawk e os dados de WRAM. Para validar no emulador, confira se o painel acompanha P1, se a direção inverte após o intervalo, se o jogador se aproxima da bola nos dois eixos e se U libera o controle imediatamente.
+
+## Ajuste da recuperação de bola
+
+Em `src/config.lua`, as distâncias usam coordenadas do jogo e os intervalos contam quadros.
+
+- `contato` (14) limita a distância da bola para usar B. `pausaContato` (20) limita a repetição.
+- `distanciaTroca` (72) e `vantagemTroca` (34) definem quando pedir R. Aumente `troca` (30) se o cursor mudar com frequência excessiva.
+- `previsao` (5) limita a projeção de bola solta. A previsão diminui com a aproximação do jogador.
+
+Para comparar versões, repita as mesmas jogadas a partir de estados salvos e registre o tempo até a posse física do seu time, as faltas e as trocas de marcador. A posição relativa ao gol apenas estima se o contato vem por trás.
