@@ -1,0 +1,93 @@
+-- Execute da raiz com lua tests/run.lua
+local ram={[6]=1,[0x106E]=1,[0x1ACC]=0x600,[0xA6]=0x1000,
+  [0x12F2]=500,[0x12D8]=300,[0x12A2]=800,[0x12A4]=500,
+  [0x42A]=550,[0x42C]=190}
+for i=5,26 do
+  ram[i*256+42]=i<16 and 350 or 750
+  ram[i*256+44]=300
+end
+local function read(a,d) assert(d=="WRAM") return ram[a] or 0 end
+memory={read_u8=read,read_u16_le=read,read_s16_le=read}
+local out,k
+joypad={get=function() return {["P1 Right"]=false} end,
+  set=function(t) assert(not out) out=t end}
+input={get=function() return k end}
+gui={text=function() end}
+emu={frameadvance=coroutine.yield}
+local bot=coroutine.create(assert(loadfile("main.lua")))
+local n=0
+local function frame(button,keys)
+  k,out=keys or {},nil
+  local ok,err=coroutine.resume(bot)
+  assert(ok,err)
+  n=n+1
+  if button then
+    assert(out and out["P1 "..button],"frame "..n.." esperado "..button)
+    assert(not (out["P1 Right"] and out["P1 Left"]))
+  else assert(not out,"entrada inesperada "..n) end
+end
+frame()
+frame("Right",{K=true})
+assert(out["P1 Up"] and out["P1 Y"])
+ram[0xA6]=0x600
+frame("Right")
+ram[0x62A]=810
+for i=1,10 do frame("X") end
+frame("Right")
+assert(not out["P1 X"])
+ram[6]=0
+frame()
+ram[6]=1
+ram[0x106E]=0
+ram[0x62A]=160
+frame("X")
+assert(out["P1 Left"])
+ram[0xBA]=3
+frame()
+ram[0xBA]=2
+frame("A")
+ram[0xBA]=0
+ram[0x62A]=500
+for i=8,15 do ram[i*256+42]=500 end
+ram[0x72A]=420
+frame("B")
+ram[0xA6]=0
+ram[0x104C]=1
+frame("Right")
+ram[0x1ACC]=0x1234
+frame()
+ram[0x1ACC]=0x600
+ram[0x106E]=2
+frame()
+ram[0x106E]=1
+ram[0xA6]=0x1000
+ram[0x72A]=550
+ram[0x72C]=190
+ram[0x62A]=200
+frame("B")
+frame(nil,{U=true})
+frame()
+ram[0xA6]=0x600
+ram[0x62A]=800
+for i=1,3200 do
+  local shooting=(i-1)%32<10
+  frame(shooting and "X" or "Right",{K=i==1})
+  assert(out["P1 X"]==shooting)
+end
+for state=3,5 do ram[0xBA]=state frame() end
+ram[0xBA]=0
+ram[0x62A]=500
+ram[0x72A]=670
+ram[0x72C]=300
+frame("A")
+ram[0xA6]=0x700
+frame()
+ram[0xA6]=0x600
+ram[0x102A]=580
+ram[0x82A]=500
+ram[0x82C]=370
+frame("B")
+assert(out["P1 Down"])
+ram[0x12A2]=0
+frame()
+print(n.." quadros OK")

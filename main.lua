@@ -1,0 +1,65 @@
+-- Carregue somente este arquivo no Lua Console.
+local source=debug and debug.getinfo and debug.getinfo(1,"S").source or ""
+local root=source:match("^@(.+[/\\])") or ""
+local function loadModule(name) return dofile(root..name..".lua") end
+local c,M,P=loadModule("config"),loadModule("memory"),loadModule("players")
+local project,classify=loadModule("ball"),loadModule("possession")
+local defend,attack=loadModule("defense"),loadModule("attack")
+local pass,shoot=loadModule("passing"),loadModule("shooting")
+local send,display=loadModule("controller"),loadModule("debug")
+assert(joypad.get()["P1 Right"]~=nil,"Abra a ROM SNES com controle P1")
+local on,hud,keys=false,true,{}
+local prev,pulse,left,cool,switch
+local function reset()
+  prev,pulse,left,cool,switch=nil,nil,0,0,0
+end
+reset()
+local function plan(s)
+  if not prev or prev.state~=s.state or prev.dir~=s.dir then reset() end
+  if prev and (prev.controlled~=s.controlled or prev.mode~=s.mode) then
+    left=0
+    if prev.mode~="atacar" and s.mode=="atacar" then cool=0 end
+  end
+  s.target=project(s,prev,c)
+  prev=s
+  cool,switch=math.max(0,cool-1),math.max(0,switch-1)
+  if left>0 then left=left-1 return pulse end
+  local a
+  if s.state~=0 then
+    if s.mode=="atacar" and cool==0 then
+      a={x=40*s.dir,y=s.cy-s.me.y,key="A",frames=3,label="Reposicao"}
+    end
+  elseif s.mode=="atacar" then
+    a=attack(s,c,P,pass,shoot,cool==0)
+  elseif s.mode~="apoio" and s.me.id~=0x500 then
+    a=defend(s,c,P,switch==0)
+  end
+  if a and a.key then
+    pulse,left=a,a.frames-1
+    if s.mode=="defender" then switch=c.troca
+    else cool=s.state==0 and c.intervalo or c.reposicao end
+  end
+  return a
+end
+while true do
+  local k=input.get()
+  if k.U then on=false elseif k.K then on=true end
+  if k.H and not keys.H then hud=not hud end
+  keys=k
+  local s,label=M.read()
+  if s then
+    s.mode=classify(s)
+    if not s.mode or not P.load(s,M.point) then
+      s,label=nil,"Dados invalidos"
+    end
+  end
+  if on and s then
+    local a=plan(s)
+    if a then send(a,c) label=a.label else label="Controle manual" end
+  else
+    reset()
+    label=label or "K iniciar"
+  end
+  if hud then display(on,s,label) end
+  emu.frameadvance()
+end
