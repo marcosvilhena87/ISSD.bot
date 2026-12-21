@@ -21,7 +21,7 @@ Bot experimental em Lua para International Superstar Soccer Deluxe (USA), SNES, 
 
 A referência é o [mapa de WRAM](https://github.com/marcosvilhena87/ISSD.mapping/blob/HEAD/docs/RAM_MAP.md) e a [ROM USA](https://github.com/marcosvilhena87/ISSD.mapping/blob/HEAD/TARGET_ROM.md). A ROM não está incluída. As dimensões do campo, o sentido de Y e os parâmetros de movimento precisam de conferência em partida. O bot estima o gol pelo centro e comprimento do campo.
 
-Menus, impedimentos e pós-gol ficam a cargo do usuário. Na lateral, tenta B em direção ao receptor controlado quando outro jogador do time tem a bola. Se P1 for o cobrador, tenta A para dentro do campo. Na saída pela linha de fundo, só tenta A com P1 em posse física. A posse lógica pode ser imprecisa em bola neutra. O goleiro sem posse fica no controle do jogo ou do usuário. Não há garantia de partida completa sem intervenção.
+Menus, impedimentos e pós-gol ficam a cargo do usuário. Na lateral, tenta B em direção ao receptor controlado quando outro jogador do time tem a bola. Se P1 for o cobrador, tenta A para dentro do campo. Na saída pela linha de fundo, distingue o escanteio pela posição da bola e exige posse física do time para cruzar. A posse lógica pode ser imprecisa em bola neutra. O goleiro sem posse fica no controle do jogo ou do usuário. Não há garantia de partida completa sem intervenção.
 
 Execute `lua tests/run.lua` na raiz com Lua 5.4. O teste simula as APIs do BizHawk e os dados de WRAM. Para validar no emulador, confira se o painel acompanha P1, se a direção inverte após o intervalo, se o jogador se aproxima da bola nos dois eixos e se U libera o controle imediatamente.
 
@@ -115,3 +115,14 @@ Uma exceção aos cortes gerais de nota permite chutar a partir de 29 pontos qua
 ## Auditoria das finalizações
 
 No CSV de chutes, bola_livre indica se o vínculo físico desapareceu durante a observação e incremento_alvo registra a variação do contador candidato. Nenhum dos dois confirma sozinho o chute. Se outra tentativa ocorrer em até 120 quadros com bola livre observada e incremento unitário antes da nova tentativa, o primeiro lance recebe possivel_segunda_bola e o seguinte referencia o quadro anterior em segunda_bola_de. Revise o vídeo antes de rotular. Não atribua o gol aos dois chutes. O modelo não usa os contadores posteriores ao chute como entradas.
+
+## Finalizações, sobras e escanteios
+
+- O bot compara cinco alvos entre as traves e, em empate, prefere o mais afastado do goleiro. Em lances de maior cobertura, sem pressão próxima e fora do duelo, exige uma nota maior. Os alvos são aproximações, pois o controle só envia oito direções.
+- A duração planejada de X é de 7 quadros para chutes curtos ou sobras próximas, 10 para os demais e 12 para os distantes. São parâmetros experimentais em src/config.lua. Uma mudança de posse pode encurtar o comando.
+- Após X, o bot acompanha a bola livre por até 120 quadros, tolera até dois quadros seguidos de pausa e abandona a perseguição se o adversário dominar. Quando a bola volta, estima onde interceptá-la. Nos primeiros 12 quadros após recuperar a sobra, admite nota 26 se estiver perto do gol, com cobertura inferior a 50%, ângulo suficiente e sem bloqueio. O VE continua prioritário quando habilitado e disponível.
+- Em escanteios a favor, procura um receptor livre na área ou cruza para uma zona central. Aguarda 150 quadros antes de repetir no mesmo ponto. A identificação usa o estado 1 e a proximidade da bandeirinha adversária. A posição efetiva do cruzamento depende do jogo.
+- O modelo contextual inclui uma sexta variável, segunda_bola. Para linhas antigas, usa segunda_bola_de quando disponível. Registros sem esses campos são tratados como primeira tentativa. Revise os lances antes de treinar. Tabelas antigas e modelos de cinco coeficientes continuam funcionando.
+- No CSV de chutes, alvo_vertical vai de -1 (parte superior) a 1 (inferior). direcional_X mostra o comando enviado, E ou D com eventual componente vertical. duracao_prevista_X e duracao_real_X contam quadros planejados e enviados pelo script. Não medem a força física no jogo. auditoria_alvo destaca possíveis defesas ou gols sem incremento. O CSV de eventos registra contadores a cada mudança dos candidatos 0x0DA2, 0x0DAC e 0x0DAA, inclusive fora da janela de um chute.
+
+Execute `python tools/auditar_chutes.py` para agrupar os CSV por direção e duração real. ND significa ausência de dados. Os totais são indícios e não devem rotular automaticamente um chute. Compare grupos com distâncias e ângulos semelhantes antes de alterar parâmetros.

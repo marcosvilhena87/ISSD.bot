@@ -72,3 +72,8 @@ assert(base.xg==0.25 and base.xc==0.25 and base.held==0.25)
 q.distance=100
 assert(c.estimar(70,c,q).xg>base.xg)
 print("Segunda bola e modelo contextual OK")
+assert(rows[5][32]=="defesa_sem_incremento")
+for i,w in ipairs(c.modelo.pesos) do w[6]=i==1 and 1 or 0 end
+local before=c.estimar(70,c,q)
+q.rebound=true
+assert(c.estimar(70,c,q).xg>before.xg)

@@ -38,7 +38,8 @@ return function(root,c)
     row(files.eventos,"quadro","evento","estado","modo","p1","possuidor","bola_x","bola_y",
       "p1_x","p1_y","acao","botao","quadros_recuperacao","lado_106E","fonte","direcao",
       "nota_chute","distancia_gol","abertura_graus","bloqueios","cobertura_gk","distancia_marcador",
-      "receptor_previsto","ganho_previsto","ganho_observado","quadros_passe","zona_final","duelo_gk","corte_nota")
+      "receptor_previsto","ganho_previsto","ganho_observado","quadros_passe","zona_final","duelo_gk","corte_nota",
+      "gols_0DA2","cantos_0DAC","alvo_0DAA","direcional_X","duracao_prevista_X")
     row(files.resumo,"quadro","registro","quadros_p1","quadros_cpu","quadros_livres",
       "recuperacoes","perdas","quadros_ate_recuperar_total","media_quadros_recuperacao",
       "trocas_R","disputas_B","passes","chutes","laterais","reposicoes","quadros_goleiro_cpu","quadros_espera_reposicao")
@@ -68,7 +69,11 @@ return function(root,c)
     t.n=t.n+1
     local key=a and a.key or ""
     local q=s and s.chance or {}
-    if track then track(t.n,s,key=="X" and a~=t.action and s and s.chance~=nil,false) end
+    if track then track(t.n,s,key=="X" and a~=t.action and s and s.chance~=nil,false,a) end
+    local counters
+    if c.readStat then
+      counters={c.readStat(0x0DA2),c.readStat(0x0DAC),c.readStat(0x0DAA)}
+    end
     local function emit(name,elapsed,link,gain)
       local target=link or (name=="comando" and a and a.receiver and a)
       row(files.eventos,t.n,name,s and s.state or "",s and s.mode or "",
@@ -81,7 +86,15 @@ return function(root,c)
         target and string.format("0x%04X",target.receiver) or "",target and target.gain or "",
         gain or "",link and t.n-link.n or "",
         q.grade and (q.close and 1 or 0) or "",q.grade and (q.duel and 1 or 0) or "",
-        q.threshold or "")
+        q.threshold or "",counters and counters[1] or "",counters and counters[2] or "",
+        counters and counters[3] or "",a and a.direction or "",q.frames or "")
+    end
+    if counters then
+      local old=t.counters
+      if not old or old[1]~=counters[1] or old[2]~=counters[2] or old[3]~=counters[3] then
+        emit("contadores")
+      end
+      t.counters=counters
     end
     local link=t.link
     if link then

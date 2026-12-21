@@ -6,5 +6,9 @@ return function(a,c)
     ["P1 Up"]=y < -threshold,["P1 Down"]=y > threshold,
     ["P1 Y"]=a.run==true,["P1 A"]=a.key=="A",["P1 B"]=a.key=="B",
     ["P1 X"]=a.key=="X",["P1 L"]=false,["P1 R"]=a.key=="R"}
+  if a.key=="X" then
+    a.direction=(pad["P1 Left"] and "E" or pad["P1 Right"] and "D" or "")..
+      (pad["P1 Up"] and "_cima" or pad["P1 Down"] and "_baixo" or "")
+  end
   joypad.set(pad)
 end

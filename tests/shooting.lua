@@ -47,3 +47,8 @@ for _,dir in ipairs({-1,1}) do
   local _,denied=test(dir,140,0,0,true)
   assert(not denied)
 end
+for _,dir in ipairs({1,-1}) do
+  local _,up=test(dir,40,0,12)
+  local _,down=test(dir,40,0,-12)
+  assert(up.y<0 and down.y>0 and up.frames==c.chuteCurto)
+end

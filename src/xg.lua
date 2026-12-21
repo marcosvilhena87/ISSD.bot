@@ -1,11 +1,11 @@
 -- Mesmas variaveis anteriores ao chute e mesma ordem de tools/calibrar.py.
 local function predict(model,q)
   local x={1,math.min(q.distance,500)/250-1,math.min(q.angle,90)/45-1,
-    q.cover/50-1,math.min(q.pressure,80)/40-1}
+    q.cover/50-1,math.min(q.pressure,80)/40-1,q.rebound and 1 or 0}
   local z,top={},-math.huge
   for i,w in ipairs(model.pesos) do
     local score=0
-    for j,v in ipairs(x) do score=score+w[j]*v end
+    for j,v in ipairs(w) do score=score+v*x[j] end
     z[i]=score
     top=math.max(top,score)
   end

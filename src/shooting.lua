@@ -15,9 +15,9 @@ return function(s,c)
   end
   local quality=50*clamp(1-distance/(s.length*c.zonaChute))
       +40*clamp(opening/1.1)-12*clamp(1-nearest/c.pressao)
-  local best,aim,blocks,cover
+  local best,aim,blocks,cover,sideChosen
   -- Comparar centro e dois cantos. O direcional so permite mira aproximada.
-  for _,side in ipairs({0,-1,1}) do
+  for _,side in ipairs({0,-1,1,-0.5,0.5}) do
     local y=dy+side*half*0.70
     local len=math.sqrt(dx*dx+y*y)
     local blocked,gk=0,0
@@ -33,14 +33,18 @@ return function(s,c)
       end
     end
     local score=quality+10-18*gk-32*blocked
-    if not best or score>best then
-      best,aim,blocks,cover=score,y,blocked,gk
+    -- Em empate, escolher o alvo mais afastado do goleiro.
+    local function separation(offset) return math.abs(p.y+offset-s.cpu[1].y) end
+    if not best or score>best or (score==best and separation(y)>separation(aim)) then
+      best,aim,blocks,cover,sideChosen=score,y,blocked,gk,side
     end
   end
   local grade=math.floor(100*clamp(best/100)+0.5)
   s.chance={grade=grade,distance=math.floor(distance+0.5),
     angle=math.floor(math.deg(opening)+0.5),blocks=blocks,
     cover=math.floor(cover*100+0.5),pressure=math.floor(nearest+0.5)}
+  s.chance.rebound=s.rebound~=nil
+  s.chance.origin=s.rebound
   local model=c.estimar and c.estimar(grade,c,s.chance)
   s.chance.model=model
   -- Reduzir o corte apenas na zona de finalizacao ou diante do goleiro.
@@ -58,6 +62,10 @@ return function(s,c)
   local window=distance<=s.length*c.zonaRemate and opening>=math.rad(13)
       and blocks==0 and cover<=0.65
   if window then threshold=math.min(threshold,c.notaRemate) end
+  if s.rebound and close and cover<0.5 then threshold=math.min(threshold,26) end
+  if cover>=0.5 and not duel and not s.rebound and nearest>c.pressao and distance>s.length*0.10 then
+    threshold=math.max(threshold,40)
+  end
   s.chance.close,s.chance.duel=close,duel
   s.chance.threshold=threshold
   local allowed=grade>=threshold
@@ -65,6 +73,11 @@ return function(s,c)
   if allowed and opening>=(close and math.rad(10) or 0.20) and blocks==0 then
     -- Preservar o componente para frente mesmo em angulos fechados.
     local forward=math.max(dx,math.abs(aim)*0.5,c.margem+1)
-    return {x=s.dir*forward,y=aim,key="X",frames=10,label=model and string.format("Chutar xG %.2f",model.xg) or "Chutar "..grade}
+    local frames=c.chuteNormal
+    if distance<s.length*0.09 or (s.rebound and close) then frames=c.chuteCurto
+    elseif distance>s.length*0.16 then frames=c.chuteLongo end
+    s.chance.side=sideChosen
+    s.chance.frames=frames
+    return {x=s.dir*forward,y=aim,key="X",frames=frames,label=model and string.format("Chutar xG %.2f",model.xg) or "Chutar "..grade}
   end
 end

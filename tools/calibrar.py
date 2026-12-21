@@ -12,7 +12,12 @@ def features(r):
     d, a, g, m = [int(r[k]) for k in ("distancia", "angulo", "cobertura", "marcador")]
     if min(d, a, g, m) < 0 or a > 180 or g > 100:
         raise ValueError("Geometria inválida")
-    return [1, min(d, 500)/250-1, min(a, 90)/45-1, g/50-1, min(m, 80)/40-1]
+    # A origem ja e conhecida ao decidir o chute. Nao usar seu resultado.
+    second = r.get("segunda_bola", "")
+    if second not in ("", "0", "1"):
+        raise ValueError("segunda_bola deve ser 0 ou 1")
+    flag = int(second) if second else int(bool(r.get("segunda_bola_de")))
+    return [1, min(d, 500)/250-1, min(a, 90)/45-1, g/50-1, min(m, 80)/40-1, flag]
 
 
 def dados(paths):
@@ -43,7 +48,7 @@ def prever(w, x):
 
 def ajustar(rows):
     # Regressao logistica multinomial com regularizacao L2.
-    w = [[0.0]*5 for _ in LABELS]
+    w = [[0.0]*6 for _ in LABELS]
     for _ in range(300):
         grad = [[a*(0.5 if j==0 else 3.0) for j,a in enumerate(v)] for v in w]
         for x,y,_ in rows:
@@ -51,7 +56,7 @@ def ajustar(rows):
                 for j,a in enumerate(x):
                     grad[k][j] += (p-(k==y))*a
         for k in range(4):
-            for j in range(5):
+            for j in range(len(w[k])):
                 w[k][j] -= 0.35*grad[k][j]/len(rows)
     return w
 

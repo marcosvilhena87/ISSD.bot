@@ -251,4 +251,35 @@ ram[0xA6],ram[0x1ACC],ram[0x42A],ram[0x42C]=0xD00,0xD00,805,300
 ram[0xD2A],ram[0xD2C]=805,300
 frame("X")
 frame(nil,{U=true})
+-- Chute, pausa de um quadro, voo, retorno e segunda finalizacao.
+frame("X",{K=true})
+ram[6]=0
+frame()
+ram[6],ram[0xA6],ram[0x42A],ram[0xDAA]=1,0,870,1
+frame("Right")
+assert(hud[5]:find("Atacar sobra"))
+ram[0x42A]=865
+frame("Right")
+ram[0xA6],ram[0xD2A],ram[0x42A]=0xD00,850,850
+frame("X")
+ram[0xA6]=0x1000
+frame()
+ram[0xA6]=0
+ram[0x42A]=865
+frame("Right")
+assert(not hud[5]:find("Atacar sobra"))
+frame(nil,{U=true})
+-- Escanteio com receptor livre, pausa e mesmo ponto de cobranca.
+ram[0xBA],ram[0xA6],ram[0x42A],ram[0x42C]=1,0xD00,895,545
+ram[0xF2A],ram[0xF2C]=840,300
+frame("A",{K=true})
+assert(out["P1 Up"] and hud[5]:find("Escanteio"))
+ram[6]=0
+frame()
+ram[6]=1
+frame("neutral")
+assert(not out["P1 A"])
+ram[0xA6]=0x1100
+frame()
+frame(nil,{U=true})
 print(n.." quadros OK")

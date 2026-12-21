@@ -20,3 +20,8 @@ with tempfile.TemporaryDirectory() as root:
         pass
     else:
         raise AssertionError("Vazamento entre treino e validação")
+# O sexto coeficiente deve ser treinado mesmo com geometria identica.
+rows=[([1,0,0,0,0,i%2],0 if i%2 else 3,"s") for i in range(60)]
+w=api["ajustar"](rows)
+assert w[0][5]>0 and w[3][5]<0
+assert api["features"](dict(distancia="50",angulo="40",cobertura="12",marcador="30",segunda_bola_de="123"))[5]==1

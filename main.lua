@@ -13,6 +13,9 @@ local send,display=loadModule("controller"),loadModule("debug")
 assert(joypad.get()["P1 Right"]~=nil,"Abra a ROM SNES com controle P1")
 local freeKick=loadModule("freekick")
 local log=loadModule("telemetry")(root,c)
+local rebound=loadModule("rebound")(c)
+local corner=loadModule("corner")(c,P)
+local tick=0
 local on,hud,keys=false,true,{}
 local holder,previousHolder,heldFrames
 local lastShot,passer,waitPass
@@ -60,9 +63,13 @@ local function plan(s)
       a={x=dx,y=dy,key=s.mode=="apoio" and "B" or "A",frames=3,label="Lateral P1"}
     end
   elseif s.state==1 then
-    if s.mode=="atacar" and cool==0 then
+    local cross=corner(s,tick)
+    if cross then a=cross
+    elseif s.mode=="atacar" and cool==0 then
       a={x=40*s.dir,y=s.cy-s.me.y,key="A",frames=3,label="Reposicao"}
     end
+  elseif s.chase then
+    a=s.chase
   elseif s.mode=="atacar" then
     if lastShot and cool==0 and not s.waitPass then
       a=pass(s,c,P) or {x=0,y=s.me.y>s.cy and -40 or 40,label="Reposicionar"}
@@ -111,6 +118,15 @@ while true do
     end
   end
   checkRestart(s)
+  if on then
+    tick=tick+1
+    local chase=rebound(tick,s,label)
+    if s then s.chase=chase end
+  elseif tick>0 then
+    tick=0
+    rebound=loadModule("rebound")(c)
+    corner=loadModule("corner")(c,P)
+  end
   local a
   local kick,info=freeKick(on and s or nil,c,P,confirm)
   if on and s and s.state==3 and s.dir then
@@ -130,6 +146,7 @@ while true do
     reset()
     label=label or "K iniciar"
   end
+  if a and a.key=="X" and s.chance then rebound(tick,s,label,true) end
   log(on,s,a,label)
   if hud then display(on,s,label) end
   emu.frameadvance()
