@@ -92,10 +92,28 @@ local function plan(s)
 end
 -- O estado pode voltar a zero antes de a bola entrar em movimento.
 local restart
+-- O estado pode indicar jogo corrido com o cobrador ainda fora do campo.
+local function checkFlag(s)
+  if not s or not s.dir or s.state>1 then return end
+  local b=s.ball
+  local dx=math.abs(s.goal-b.x)
+  local dy=math.abs(math.abs(b.y-s.cy)-s.width/2)
+  local near=dx<=s.length*0.075 and dy<=s.width*0.16
+  if not near then return end
+  local outside=(s.me.x-s.goal)*s.dir>0 or math.abs(s.me.y-s.cy)>s.width/2
+  local parked=dx<=12 and dy<=12
+  local waiting=restart and P.distance(restart,b)<6
+  s.noSprint=parked or waiting or (outside and s.owner==s.controlled)
+  if s.state==0 and s.owner>0 and s.owner<0x1000 and
+      (waiting or (outside and s.owner==s.controlled and P.distance(s.me,b)<=90)) then
+    s.rawState=0
+    s.state=1
+  end
+end
 local function checkRestart(s)
   if not s then restart=nil return end
   if s.state~=0 then
-    restart=s.ball
+    if not s.rawState or not restart then restart=s.ball end
   elseif restart then
     if (s.owner>0 and s.owner<0x1000) or P.distance(s.ball,restart)>=6 then
       restart=nil
@@ -117,6 +135,7 @@ while true do
       s,label=nil,"Dados invalidos"
     end
   end
+  checkFlag(s)
   checkRestart(s)
   if on then
     tick=tick+1
@@ -141,7 +160,7 @@ while true do
     label="Direcao incerta | Manual"
   elseif on and s then
     a=plan(s)
-    if a then send(a,c) label=a.label else label="Controle manual" end
+    if a then send(a,c,s.noSprint) label=a.label else label="Controle manual" end
   else
     reset()
     label=label or "K iniciar"

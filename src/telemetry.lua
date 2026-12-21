@@ -39,7 +39,7 @@ return function(root,c)
       "p1_x","p1_y","acao","botao","quadros_recuperacao","lado_106E","fonte","direcao",
       "nota_chute","distancia_gol","abertura_graus","bloqueios","cobertura_gk","distancia_marcador",
       "receptor_previsto","ganho_previsto","ganho_observado","quadros_passe","zona_final","duelo_gk","corte_nota",
-      "gols_0DA2","cantos_0DAC","alvo_0DAA","direcional_X","duracao_prevista_X")
+      "gols_0DA2","cantos_0DAC","alvo_0DAA","direcional_X","duracao_prevista_X","estado_wram")
     row(files.resumo,"quadro","registro","quadros_p1","quadros_cpu","quadros_livres",
       "recuperacoes","perdas","quadros_ate_recuperar_total","media_quadros_recuperacao",
       "trocas_R","disputas_B","passes","chutes","laterais","reposicoes","quadros_goleiro_cpu","quadros_espera_reposicao")
@@ -87,7 +87,7 @@ return function(root,c)
         gain or "",link and t.n-link.n or "",
         q.grade and (q.close and 1 or 0) or "",q.grade and (q.duel and 1 or 0) or "",
         q.threshold or "",counters and counters[1] or "",counters and counters[2] or "",
-        counters and counters[3] or "",a and a.direction or "",q.frames or "")
+        counters and counters[3] or "",a and a.direction or "",q.frames or "",s and (s.rawState or s.state) or "")
     end
     if counters then
       local old=t.counters

@@ -126,3 +126,7 @@ No CSV de chutes, bola_livre indica se o vínculo físico desapareceu durante a 
 - No CSV de chutes, alvo_vertical vai de -1 (parte superior) a 1 (inferior). direcional_X mostra o comando enviado, E ou D com eventual componente vertical. duracao_prevista_X e duracao_real_X contam quadros planejados e enviados pelo script. Não medem a força física no jogo. auditoria_alvo destaca possíveis defesas ou gols sem incremento. O CSV de eventos registra contadores a cada mudança dos candidatos 0x0DA2, 0x0DAC e 0x0DAA, inclusive fora da janela de um chute.
 
 Execute `python tools/auditar_chutes.py` para agrupar os CSV por direção e duração real. ND significa ausência de dados. Os totais são indícios e não devem rotular automaticamente um chute. Compare grupos com distâncias e ângulos semelhantes antes de alterar parâmetros.
+
+### Bloqueio de Y no escanteio
+
+O bot desliga a corrida junto à bandeirinha de ataque. Mesmo com estado 0, reconhece a cobrança se o portador controlado estiver fora do campo junto à bola ou se a bola continuar no ponto de reposição. O cruzamento usa A. A coluna estado_wram preserva a leitura original quando o estado usado pelo bot é corrigido. Em jogo corrido, a corrida também pode ficar desativada nos 12 pontos de coordenadas mais próximos da bandeirinha em cada eixo.

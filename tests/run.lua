@@ -282,4 +282,25 @@ assert(not out["P1 A"])
 ram[0xA6]=0x1100
 frame()
 frame(nil,{U=true})
+-- Cobrador 0F00 fora do campo, estado 0, imagem do usuario e espelho.
+ram[0x12F2],ram[0x12D8],ram[0x12A2],ram[0x12A4]=928,320,1856,640
+ram[0x1ACC],ram[0xA6]=0xF00,0xF00
+for _,dir in ipairs({1,-1}) do
+  ram[0x106E],ram[0xBA]=(dir+1)/2,0
+  ram[0xF2A],ram[0xF2C]=928+dir*976,dir==1 and 0 or 640
+  ram[0x42A],ram[0x42C]=928+dir*920,dir==1 and 4 or 636
+  frame("A",{K=true})
+  assert(not out["P1 Y"] and hud[5]:find("Escanteio"))
+  for i=1,8 do
+    ram[0xBA]=i%2
+    frame("neutral")
+    assert(not out["P1 Y"])
+  end
+  ram[0xF2A],ram[0x42A]=928+dir*919,928+dir*920
+  frame("neutral")
+  assert(not out["P1 Y"])
+  ram[0xF2A],ram[0x42A],ram[0xF2C],ram[0x42C]=928+dir*80,928+dir*80,320,320
+  frame("Y")
+  frame(nil,{U=true})
+end
 print(n.." quadros OK")
